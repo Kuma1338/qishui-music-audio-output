@@ -1,0 +1,33 @@
+name: 测试
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 语法检查
+        run: |
+          node --check src/soda-audio-output.js
+          node --check src/patcher.js
+          zsh -n install.sh
+          zsh -n uninstall.sh
+          zsh -n src/soda-audio-output-agent
+          python3 -m py_compile airplay/soda_airplay.py
+          python3 -c "import json; json.load(open('version.json'))"
+      - name: 功能测试（无头 Chrome，模拟的汽水音乐）
+        run: tests/run.sh
+      - name: AirPlay 助手测试（本机虚拟接收端）
+        run: tests/run-airplay.sh
