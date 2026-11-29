@@ -1,0 +1,175 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<!-- 汽水增强的品牌图片（node docs/render.mjs 生成 docs/brand/*.png）。
+     视觉：深夜的汽水 —— 墨蓝底色上，气泡排成均衡器；樱桃红、汽水蓝、柑橘黄三种点缀色。
+     全部是原创图形，不使用汽水音乐的标志、配色或界面素材。
+     #logo 标志（512×512 透明底） · #banner README 横幅（1280×360） · #social 社交预览（1280×640） · #showcase 界面展示（1600×1000） -->
+<style>
+  :root{
+    --ink-0:#080b18; --ink-1:#0e1330; --ink-2:#1c2452;
+    --fizz:#6fe3ff; --cherry:#ff4f7b; --citrus:#ffb347; --cream:#fff6ea; --mist:#c9d2f2; --muted:#8f9ac4;
+    --cn-display:"Yuanti SC","PingFang SC",sans-serif;
+    --cn-body:"PingFang SC","Hiragino Sans GB",sans-serif;
+    --latin-display:Futura,"Avenir Next Condensed",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:transparent;color:var(--cream);font-family:var(--cn-body);-webkit-font-smoothing:antialiased}
+  .scene{display:none;position:relative;overflow:hidden}
+  body[data-mode="logo"] #logo,body[data-mode="banner"] #banner,body[data-mode="social"] #social,body[data-mode="showcase"] #showcase{display:block}
+
+  /* 共用的夜色背景：渐变 + 两处光晕 + 颗粒 */
+  .night{background:
+      radial-gradient(60% 90% at 82% 118%,rgba(255,79,123,.42),transparent 70%),
+      radial-gradient(45% 70% at 100% -8%,rgba(111,227,255,.26),transparent 70%),
+      radial-gradient(40% 60% at 6% 30%,rgba(111,227,255,.10),transparent 70%),
+      linear-gradient(115deg,var(--ink-2) 0%,var(--ink-1) 46%,var(--ink-0) 100%)}
+  .fizzfield{position:absolute;pointer-events:none}
+
+  .overline{font-family:var(--latin-display);font-weight:800;font-stretch:condensed;letter-spacing:.38em;color:var(--cherry);text-transform:uppercase}
+  .title{font-family:var(--cn-display);font-weight:700;letter-spacing:.06em;line-height:1;color:var(--cream);
+    text-shadow:0 2px 0 rgba(8,11,24,.35),0 18px 40px rgba(255,79,123,.18)}
+  .sub{font-weight:500;color:var(--mist)}
+  .chips{display:flex;flex-wrap:wrap;gap:10px}
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:7px 15px;border-radius:999px;font-weight:500;color:#e8edff;
+    background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.13);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+  .chip i{width:7px;height:7px;border-radius:50%;background:var(--fizz);box-shadow:0 0 10px var(--fizz)}
+  .chip.hot i{background:var(--cherry);box-shadow:0 0 10px var(--cherry)}
+  .chip.citrus i{background:var(--citrus);box-shadow:0 0 10px var(--citrus)}
+  .note{color:var(--muted);font-size:13px;letter-spacing:.04em}
+  .logo-img{display:block;filter:drop-shadow(0 18px 30px rgba(0,0,0,.45)) drop-shadow(0 0 1px rgba(255,255,255,.2))}
+
+  /* ── 标志 ── */
+  #logo{width:512px;height:512px}
+  #logo img{width:512px;height:512px}
+
+  /* ── README 横幅 ── */
+  #banner{width:1280px;height:360px;border-radius:28px}
+  #banner .inner{position:absolute;left:60px;top:0;bottom:0;display:flex;align-items:center;gap:34px}
+  #banner .logo-img{width:148px;height:148px}
+  #banner .overline{font-size:17px;margin-bottom:14px}
+  #banner .title{font-size:90px}
+  #banner .sub{font-size:25px;margin:14px 0 20px}
+  #banner .chips{max-width:470px}
+  #banner .chip{font-size:15px}
+  #banner .note{position:absolute;right:34px;bottom:22px}
+
+  /* ── 社交预览 ── */
+  #social{width:1280px;height:640px}
+  #social .inner{position:absolute;left:88px;top:64px;width:720px}
+  #social .head{display:flex;align-items:center;gap:22px;margin-bottom:26px}
+  #social .logo-img{width:112px;height:112px}
+  #social .overline{font-size:19px}
+  #social .title{font-size:132px}
+  #social .sub{font-size:32px;margin-top:22px}
+  #social .chips{position:absolute;left:88px;right:88px;bottom:112px;gap:12px}
+  #social .chip{font-size:19px;padding:9px 18px}
+  #social .url{position:absolute;left:88px;bottom:46px;font:500 19px Menlo,monospace;color:var(--muted);letter-spacing:.02em}
+  #social .note{position:absolute;right:88px;bottom:47px;font-size:16px}
+
+  /* ── 界面展示 ── */
+  #showcase{width:1600px;height:1000px;border-radius:36px}
+  .win{position:absolute;border-radius:18px;overflow:hidden;background:#0b0e20;
+    box-shadow:0 40px 80px rgba(0,0,0,.55),0 12px 24px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.10)}
+  .win img{display:block;width:100%}
+  .win.crop{background:#151a36}
+  .win.crop img{position:absolute;max-width:none}
+  .caption{position:absolute;transform:translateX(-50%);white-space:nowrap;font-weight:600;font-size:18px;color:var(--mist);letter-spacing:.06em;display:flex;align-items:center;gap:10px;text-shadow:0 2px 12px rgba(8,11,24,.9)}
+  .caption b{font-family:var(--latin-display);font-weight:800;font-stretch:condensed;letter-spacing:.3em;color:var(--cherry);font-size:13px}
+</style></head>
+<body>
+<div id="logo" class="scene"><img src="logo.svg" alt=""></div>
+
+<div id="banner" class="scene night">
+  <div class="fizzfield" data-field="banner"></div>
+  <div class="inner">
+    <img class="logo-img" src="logo.svg" alt="">
+    <div>
+      <div class="overline">Soda Music Plus · for macOS</div>
+      <div class="title">汽水增强</div>
+      <div class="sub">汽水音乐 Mac 版增强插件</div>
+      <div class="chips">
+        <span class="chip"><i></i>AirPlay</span><span class="chip"><i></i>均衡器</span><span class="chip hot"><i></i>音量平衡</span>
+        <span class="chip"><i></i>倍速 · A-B 循环</span><span class="chip citrus"><i></i>定时 · 闹钟</span><span class="chip hot"><i></i>听歌统计</span>
+      </div>
+    </div>
+  </div>
+  <div class="note">非官方开源项目 · 与汽水音乐无关</div>
+</div>
+
+<div id="social" class="scene night">
+  <div class="fizzfield" data-field="social"></div>
+  <div class="inner">
+    <div class="head"><img class="logo-img" src="logo.svg" alt=""><div class="overline">Soda Music Plus<br>for macOS</div></div>
+    <div class="title">汽水增强</div>
+    <div class="sub">给汽水音乐 Mac 版补上十几项人性化功能</div>
+  </div>
+  <div class="chips">
+    <span class="chip"><i></i>AirPlay</span><span class="chip"><i></i>10 段均衡器</span><span class="chip hot"><i></i>音量平衡</span>
+    <span class="chip"><i></i>倍速 · A-B 循环</span><span class="chip citrus"><i></i>定时 · 闹钟</span><span class="chip hot"><i></i>听歌报告</span>
+  </div>
+  <div class="url">github.com/Kuma1338/qishui-music-audio-output</div>
+  <div class="note">非官方开源项目 · MIT</div>
+</div>
+
+<div id="showcase" class="scene night">
+  <div class="fizzfield" data-field="showcase"></div>
+  <!-- 裁剪位置来自预览页里实测的元素位置（CSS 像素）：输出菜单 372,131 288×557；均衡器 60,93 640×675；统计面板到热力图为止高 757 -->
+  <div class="win crop" style="left:92px;top:150px;width:332px;height:655px;transform:rotate(-6deg)"><img src="../preview-output.png" alt="" style="width:770px;left:-357px;top:-113px"></div>
+  <div class="win crop" style="left:1186px;top:226px;width:390px;height:411px;transform:rotate(5deg)"><img src="../preview-eq.png" alt="" style="width:463px;left:-36.5px;top:-56.6px"></div>
+  <div class="win crop" style="left:440px;top:136px;width:720px;height:556px"><img src="../preview-stats.png" alt="" style="width:720px;left:0;top:0"></div>
+  <div class="caption" style="left:258px;top:842px"><b>01</b>音频输出 · AirPlay</div>
+  <div class="caption" style="left:800px;top:720px"><b>02</b>听歌统计 · 热力图</div>
+  <div class="caption" style="left:1381px;top:684px"><b>03</b>均衡器 · 音量平衡</div>
+</div>
+
+<script>
+// 用固定种子生成「气泡均衡器」：一列列气泡（越往上越小），顶上偶尔一颗樱桃红，再加一些零散上升的空心小气泡
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function fizzSVG({ uid, w, h, cols, gap, r0, shrink, space, seed, curve, maxN, fade, free }) {
+  const rnd = rng(seed);
+  const colW = (w - gap * (cols - 1)) / cols;
+  r0 = Math.min(r0, colW / 2 - 0.8); // 气泡不能比列宽，免得挤在一起
+  let out = '';
+  for (let c = 0; c < cols; c++) {
+    const t = c / (cols - 1);
+    const n = Math.max(1, Math.round(curve(t) * maxN + (rnd() - 0.5) * 2.2));
+    const x = c * (colW + gap) + colW / 2;
+    let y = h - r0, r = r0;
+    for (let k = 0; k < n; k++) {
+      if (k > 0) { const nr = Math.max(r0 * 0.38, r - shrink); y -= r + nr + space; r = nr; }
+      if (y - r < 0) break;
+      const hot = k === n - 1 && n >= maxN * 0.72 && rnd() < 0.55;
+      const op = fade ? Math.max(0.18, 1 - Math.pow(t, 1.6) * fade) : 1;
+      out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#${uid}-${hot ? 'hot' : 'fizz'})" opacity="${op.toFixed(2)}"/>`;
+    }
+  }
+  for (let i = 0; i < free; i++) {
+    const x = rnd() * w, y = rnd() * h * 0.75, r = 2 + rnd() * 5;
+    out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="#9eeaff" stroke-width="1.6" opacity="${(0.15 + rnd() * 0.4).toFixed(2)}"/>`;
+  }
+  const defs = `<defs>
+    <radialGradient id="${uid}-fizz" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff"/><stop offset=".42" stop-color="#c4f5ff"/><stop offset="1" stop-color="#43c8f0"/></radialGradient>
+    <radialGradient id="${uid}-hot" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff3f6"/><stop offset=".42" stop-color="#ff9db4"/><stop offset="1" stop-color="#f2386a"/></radialGradient></defs>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${defs}${out}</svg>`;
+}
+const bump = (t, c, s) => Math.exp(-((t - c) ** 2) / (2 * s * s));
+const FIELDS = {
+  banner: { box: 'right:40px;bottom:58px', w: 430, h: 250, cols: 17, gap: 7, r0: 9.5, shrink: 0.9, space: 4, seed: 7, maxN: 12, fade: 0, free: 26,
+    curve: t => 0.25 + 0.7 * bump(t, 0.3, 0.16) + 0.55 * bump(t, 0.72, 0.13) },
+  social: { box: 'right:80px;top:70px', w: 400, h: 330, cols: 13, gap: 9, r0: 13, shrink: 1.1, space: 6, seed: 11, maxN: 14, fade: 0, free: 30,
+    curve: t => 0.3 + 0.65 * bump(t, 0.35, 0.18) + 0.5 * bump(t, 0.8, 0.12) },
+  showcase: { box: 'left:0;right:0;bottom:-4px', w: 1600, h: 190, cols: 54, gap: 8, r0: 9, shrink: 0.8, space: 4, seed: 23, maxN: 7, fade: 0, free: 40,
+    curve: t => 0.25 + 0.55 * bump(t, 0.12, 0.08) + 0.45 * bump(t, 0.5, 0.2) + 0.6 * bump(t, 0.9, 0.07) },
+};
+for (const el of document.querySelectorAll('.fizzfield')) {
+  const f = FIELDS[el.dataset.field];
+  el.style.cssText += f.box;
+  el.innerHTML = fizzSVG({ ...f, uid: el.dataset.field });
+  if (el.dataset.field === 'showcase') el.style.opacity = '.24';
+  if (el.dataset.field === 'banner') el.style.cssText += ';-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%)';
+}
+document.body.dataset.mode = (location.hash || '#banner').slice(1);
+Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })))
+  .then(() => document.fonts.ready).then(() => { window.__previewReady = true; });
+</script>
+</body></html>
