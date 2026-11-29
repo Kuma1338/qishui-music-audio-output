@@ -12,7 +12,7 @@
 **给汽水音乐 Mac 版补上 AirPlay、均衡器、音量平衡、倍速循环、定时闹钟、听歌统计等十几项功能**<br>
 <sub>全部融进原生界面 · 每项都能单独开关 · 不改 App 本体 · 数据只存在本机</sub>
 
-[**安装**](#安装) · [功能](#功能) · [截图](#截图) · [快捷键](#快捷键) · [常见问题](#常见问题) · [English](#english)
+[**安装**](#安装) · [功能](#功能) · [截图](#截图) · [快捷键](#快捷键) · [常见问题](#常见问题) · [English](README.en.md)
 
 <br>
 
@@ -306,23 +306,3 @@ node docs/render.mjs  # 重新生成 README 里的预览图和品牌图片（doc
 <img src="docs/brand/logo.svg" width="64" alt="汽水增强的标志"><br>
 <sub>汽水增强 · 非官方开源项目 · 与汽水音乐、北京抖音科技有限公司无关</sub>
 </div>
-
----
-
-## English
-
-**汽水增强 (Soda Music Plus)** — quality-of-life features for the macOS client of Soda Music (汽水音乐), blended into the app's native UI:
-
-- **Per-app audio output picker** (Apple-Music style) and **AirPlay** (experimental, optional component built on [pyatv](https://github.com/postlund/pyatv)) with device volume, lyric delay compensation and remember-last-device.
-- **10-band equalizer** with presets (optionally remembered per output device), **loudness normalization** (BS.1770 measurement of each track, stored locally, aligned to -14 LUFS with peak-limited boost), and **night mode** (dynamic range compression).
-- **Jump to chorus**, **playback speed** (0.5–2×, pitch preserved) and **A-B loop**.
-- **Sleep timer** and **music alarm** (resumes playback with a fade-in at a scheduled time).
-- **Listening statistics** stored locally in IndexedDB, a weekday × hour heatmap, and shareable **listening reports** (rendered to PNG).
-- **Fade on pause / resume**, **auto-pause when the output device disconnects**, **per-device volume memory**, **← / → seeking**, a **diagnostics** page and an optional **update check** (reads `version.json` from this repo at most once a day).
-- Every feature can be toggled in *Settings → 汽水增强*.
-
-It hooks the app's single WebAudio `AudioContext` (`setSinkId()`, a loudness-meter / EQ / compressor / master-gain chain and an AudioWorklet tap for AirPlay) and the app's own service container (exposed through a global factory) to control playback. The script is injected into the app's hot-update package (`~/Library/Application Support/SodaMusic/Packages/<version>/main.asar`); the signed app bundle is never touched. A LaunchAgent re-applies the patch whenever the app downloads a new hot-update package.
-
-Install: `curl -fsSL https://raw.githubusercontent.com/Kuma1338/qishui-music-audio-output/main/install.sh | zsh` (append `-s -- --with-airplay` for AirPlay), then quit (⌘Q) and reopen Soda Music. Uninstall: `~/Library/Application Support/SodaAudioOutput/uninstall.sh`.
-
-Unofficial project, not affiliated with Soda Music or Beijing Douyin Technology Co., Ltd. Use at your own risk.
