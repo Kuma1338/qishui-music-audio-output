@@ -1,5 +1,5 @@
 #!/bin/zsh
-# 汽水音乐 · 音频输出选择 —— 给汽水音乐的热更新包打补丁。
+# 汽水增强 —— 给汽水音乐的热更新包打补丁。
 # 由 LaunchAgent local.soda-audio-output 在登录时、以及汽水音乐下载新热更新包时自动运行。
 #
 # 手动运行：soda-audio-output-agent [status|patch|unpatch] [--now]
@@ -41,6 +41,7 @@ run_as_node_enabled() {
 run() {
   local app exe n
   app="$(find_app)"
+  [[ -n "$app" ]] && export SAO_APP_PATH="$app"   # 让补丁程序读取同一个 App 的版本号
   if [[ -n "$app" ]] && run_as_node_enabled "$app"; then
     exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist" 2>/dev/null)"
     if [[ -x "$exe" ]]; then
