@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="汽水增强">
+  <!-- 汽水增强的标志：气泡排成的均衡器（原创图形，与汽水音乐的标志无关） -->
+  <defs>
+    <linearGradient id="bg" x1=".15" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#2c3874"/>
+      <stop offset=".55" stop-color="#151b3d"/>
+      <stop offset="1" stop-color="#0a0d1d"/>
+    </linearGradient>
+    <radialGradient id="glowC" cx=".2" cy="1.05" r=".8">
+      <stop offset="0" stop-color="#ff4f7b" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#ff4f7b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowA" cx=".92" cy=".02" r=".65">
+      <stop offset="0" stop-color="#6fe3ff" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#6fe3ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fizz" cx=".36" cy=".3" r=".78">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".42" stop-color="#c4f5ff"/>
+      <stop offset="1" stop-color="#43c8f0"/>
+    </radialGradient>
+    <radialGradient id="hot" cx=".36" cy=".3" r=".78">
+      <stop offset="0" stop-color="#fff3f6"/>
+      <stop offset=".42" stop-color="#ff9db4"/>
+      <stop offset="1" stop-color="#f2386a"/>
+    </radialGradient>
+    <linearGradient id="plus" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd27a"/>
+      <stop offset="1" stop-color="#ff9f43"/>
+    </linearGradient>
+    <clipPath id="sq"><rect width="1024" height="1024" rx="232"/></clipPath>
+  </defs>
+  <g clip-path="url(#sq)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#glowC)"/>
+    <rect width="1024" height="1024" fill="url(#glowA)"/>
+    <path d="M0 868C160 828 340 906 512 866S860 826 1024 866V1024H0Z" fill="#6fe3ff" fill-opacity=".1"/>
+    <path d="M0 868C160 828 340 906 512 866S860 826 1024 866" fill="none" stroke="#6fe3ff" stroke-opacity=".28" stroke-width="5"/>
+    <circle cx="262" cy="754" r="46" fill="url(#fizz)"/><circle cx="262" cy="651" r="41" fill="url(#fizz)"/><circle cx="262" cy="558" r="36" fill="url(#fizz)"/><circle cx="262" cy="475" r="31" fill="url(#fizz)"/><circle cx="387" cy="754" r="46" fill="url(#fizz)"/><circle cx="387" cy="651" r="41" fill="url(#fizz)"/><circle cx="387" cy="558" r="36" fill="url(#fizz)"/><circle cx="387" cy="475" r="31" fill="url(#fizz)"/><circle cx="387" cy="402" r="26" fill="url(#fizz)"/><circle cx="387" cy="339" r="21" fill="url(#hot)"/><circle cx="512" cy="754" r="46" fill="url(#fizz)"/><circle cx="512" cy="651" r="41" fill="url(#fizz)"/><circle cx="512" cy="558" r="36" fill="url(#fizz)"/><circle cx="637" cy="754" r="46" fill="url(#fizz)"/><circle cx="637" cy="651" r="41" fill="url(#fizz)"/><circle cx="637" cy="558" r="36" fill="url(#fizz)"/><circle cx="637" cy="475" r="31" fill="url(#fizz)"/><circle cx="637" cy="402" r="26" fill="url(#fizz)"/><circle cx="762" cy="754" r="46" fill="url(#fizz)"/><circle cx="762" cy="651" r="41" fill="url(#fizz)"/><circle cx="318" cy="330" r="13" fill="none" stroke="#9eeaff" stroke-opacity=".55" stroke-width="6"/><circle cx="452" cy="262" r="10" fill="none" stroke="#9eeaff" stroke-opacity=".55" stroke-width="6"/><circle cx="575" cy="380" r="12" fill="none" stroke="#9eeaff" stroke-opacity=".55" stroke-width="6"/><circle cx="690" cy="300" r="9" fill="none" stroke="#9eeaff" stroke-opacity=".55" stroke-width="6"/><circle cx="226" cy="452" r="9" fill="none" stroke="#9eeaff" stroke-opacity=".55" stroke-width="6"/>
+    <path d="M786 206v116M728 264h116" stroke="url(#plus)" stroke-width="38" stroke-linecap="round"/>
+  </g>
+  <rect x="3" y="3" width="1018" height="1018" rx="229" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="6"/>
+</svg>

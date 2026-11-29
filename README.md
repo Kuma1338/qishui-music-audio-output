@@ -1,38 +1,96 @@
-# 汽水增强 · 汽水音乐 Mac 版增强插件
+<div align="center">
 
-[![测试](https://github.com/Kuma1338/qishui-music-audio-output/actions/workflows/test.yml/badge.svg)](https://github.com/Kuma1338/qishui-music-audio-output/actions/workflows/test.yml)
+<img src="docs/brand/banner.webp" alt="汽水增强 · 汽水音乐 Mac 版增强插件" width="100%">
 
-给 **汽水音乐（Soda Music）Mac 版** 补上一些更人性化的功能，全部融进汽水音乐原生的界面里：
+<p>
+  <a href="https://github.com/Kuma1338/qishui-music-audio-output/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/Kuma1338/qishui-music-audio-output?style=flat-square&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&labelColor=1c2452&color=ff4f7b"></a>
+  <a href="https://github.com/Kuma1338/qishui-music-audio-output/actions/workflows/test.yml"><img alt="自动测试" src="https://img.shields.io/github/actions/workflow/status/Kuma1338/qishui-music-audio-output/test.yml?branch=main&style=flat-square&label=%E8%87%AA%E5%8A%A8%E6%B5%8B%E8%AF%95&labelColor=1c2452"></a>
+  <img alt="适用于汽水音乐 Mac 版" src="https://img.shields.io/badge/%E9%80%82%E7%94%A8%E4%BA%8E-%E6%B1%BD%E6%B0%B4%E9%9F%B3%E4%B9%90%20Mac%20%E7%89%88-6fe3ff?style=flat-square&logo=apple&logoColor=white&labelColor=1c2452">
+  <a href="LICENSE"><img alt="MIT 许可" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-ffb347?style=flat-square&labelColor=1c2452"></a>
+</p>
 
-- **音频输出选择**：像 Apple Music 一样，在播放栏里选汽水音乐用哪个设备出声（内建扬声器、蓝牙耳机 / 音箱、USB 声卡、显示器……）。**只切换汽水音乐自己的输出，不改系统默认输出，也不影响其它 App。**
-- **AirPlay（实验性）**：把汽水音乐的声音推到 HomePod、Apple TV、支持 AirPlay 的电视 / 音箱；调音量时调的是设备自己的音量，歌词会延后和听到的声音对齐，也可以记住上次的设备（需要额外安装 [AirPlay 组件](#airplay)）。
-- **均衡器**：10 段均衡器，内置流行、摇滚、古典、人声、低音增强等预设，可以自己拖动调节，自动防破音；可以让耳机、音箱、AirPlay 设备**各自记住自己的均衡器**。
-- **音量平衡**：自动测量每首歌的响度，切歌时音量不再忽大忽小（详见[音量平衡](#音量平衡)）。
-- **夜间模式**：压缩音量起伏，小声更清楚、大声不刺耳。
-- **跳到副歌**：进度条上标出副歌位置，点一下或按 J 直接跳到副歌；也可以让每首歌都从副歌开始播放，快速试听新歌。
-- **播放速度与 A-B 循环**：0.5～2 倍速（可保持音调），反复播放一段（练歌、学乐器、听播客）。
-- **定时关闭**：15 / 30 / 45 / 60 / 90 分钟、播完当前歌曲、或自定义时长；结束前 30 秒渐弱，可选「到时间后播完这首再停」。
-- **音乐闹钟**：到点自动继续播放，从静音逐渐变响；可以按星期重复。
-- **听歌统计与听歌报告**：收听时长、播放次数、最常听的歌曲和歌手、每周各时段的听歌习惯；本月 / 上个月 / 今年 / 去年的听歌报告可以保存成图片。数据只保存在本机。
-- **暂停 / 继续淡入淡出**、**输出设备断开自动暂停**（不会突然从电脑扬声器外放）、**按输出设备记住音量**、**← / → 快退 / 快进**。
-- **诊断信息**和**新版本提醒**（可关闭）。
+**给汽水音乐 Mac 版补上 AirPlay、均衡器、音量平衡、倍速循环、定时闹钟、听歌统计等十几项功能**<br>
+<sub>全部融进原生界面 · 每项都能单独开关 · 不改 App 本体 · 数据只存在本机</sub>
+
+[**安装**](#安装) · [功能](#功能) · [截图](#截图) · [快捷键](#快捷键) · [常见问题](#常见问题) · [English](#english)
+
+<br>
+
+<img src="docs/brand/showcase.webp" alt="界面预览：音频输出与 AirPlay、听歌统计与热力图、均衡器与音量平衡" width="100%">
+
+</div>
+
+> [!NOTE]
+> 非官方开源项目，与汽水音乐、北京抖音科技有限公司无关。不修改 App 本体，不调用汽水音乐的任何网络接口，不涉及会员、版权内容或账号。截图里的歌名、歌手、设备名都是虚构的。
+
+## 功能
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<img src="docs/brand/icon-sound.svg" width="44" alt=""><br>
+<b>声音</b> · <sub>只改汽水音乐自己的声音</sub>
+
+- **音频输出选择**：像 Apple Music 一样在播放栏切换输出设备，不改系统默认输出、不影响其它 App
+- **AirPlay**（实验性）：推到 HomePod、Apple TV、AirPlay 音箱；用设备音量调节，歌词和声音对齐
+- **10 段均衡器**：内置 14 种预设、自动防破音；耳机、音箱、AirPlay 设备可以各自记住
+- **音量平衡**：自动测量每首歌的响度，切歌不再忽大忽小
+- **夜间模式**：压缩音量起伏，小声更清楚、大声不刺耳
+
+</td>
+<td width="50%" valign="top">
+
+<img src="docs/brand/icon-play.svg" width="44" alt=""><br>
+<b>播放</b> · <sub>更顺手地控制每一首歌</sub>
+
+- **跳到副歌**：进度条标出副歌，点一下或按 J 直达；也能每首都从副歌开始
+- **播放速度**：0.5～2 倍，可以保持音调
+- **A-B 循环**：反复播放一段，练歌、学乐器都方便
+- **淡入淡出**：暂停 / 继续不再戛然而止
+- **设备断开自动暂停**、**按设备记住音量**、**← / → 快退快进**
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<img src="docs/brand/icon-time.svg" width="44" alt=""><br>
+<b>时间</b> · <sub>睡前和早晨</sub>
+
+- **定时关闭**：15～90 分钟、播完这首或自定义，结束前 30 秒渐弱
+- **音乐闹钟**：到点继续播放，从静音逐渐变响，可以按星期重复
+
+</td>
+<td width="50%" valign="top">
+
+<img src="docs/brand/icon-record.svg" width="44" alt=""><br>
+<b>记录</b> · <sub>数据只存在这台电脑上</sub>
+
+- **听歌统计**：收听时长、播放次数、最常听的歌曲和歌手
+- **每周听歌时段**：星期 × 小时热力图
+- **听歌报告**：本月、上个月、今年、去年的总结，可以保存成图片
+- **诊断信息**、**新版本提醒**（可以关闭）
+
+</td>
+</tr>
+</table>
 
 每一项都可以在汽水音乐 **设置 → 汽水增强** 里单独开关。
 
+## 截图
+
 | 音频输出（含 AirPlay） | 播放速度与 A-B 循环 | 定时关闭与闹钟 |
-| --- | --- | --- |
+| :---: | :---: | :---: |
 | ![音频输出](docs/preview-output.png) | ![播放速度与循环](docs/preview-speed.png) | ![定时关闭](docs/preview-timer.png) |
 
 | 均衡器与音量平衡 | 音乐闹钟 | 听歌报告 |
-| --- | --- | --- |
+| :---: | :---: | :---: |
 | ![均衡器](docs/preview-eq.png) | ![音乐闹钟](docs/preview-alarm.png) | ![听歌报告](docs/preview-report.png) |
 
 | 听歌统计 | 设置 → 汽水增强 |
-| --- | --- |
+| :---: | :---: |
 | ![听歌统计](docs/preview-stats.png) | ![设置](docs/preview-settings.png) |
-
-> 非官方项目，与汽水音乐、北京抖音科技有限公司无关。
-> 不修改 App 本体，不调用汽水音乐的任何网络接口，不涉及会员、版权内容或账号。截图里的歌名、歌手都是虚构的。
 
 ## 安装
 
@@ -40,6 +98,9 @@
 
 - macOS，已安装汽水音乐 Mac 版
 - 汽水音乐至少联网打开过一次（让它下载热更新包，原因见[限制](#限制)）
+
+> [!IMPORTANT]
+> 补丁打在汽水音乐的**热更新包**上。如果 App 本体刚自动更新过、还没有更新的热更新包，功能会等下一个热更新包到了才出现（补丁服务会自动打上），详见[限制](#限制)。
 
 打开「终端」，运行：
 
@@ -61,7 +122,10 @@ cd qishui-music-audio-output
 ./install.sh                  # 或 ./install.sh --with-airplay
 ```
 
-装好后 **完全退出汽水音乐（⌘Q）再重新打开**。播放栏音量按钮左边会多出「播放速度」「定时关闭」（月亮）和「音频输出」三个按钮，侧边栏「我的音乐」里多出「听歌统计」，设置页最后多出「汽水增强」一节。升级到新版本也是同样的命令。
+> [!TIP]
+> 装好后 **完全退出汽水音乐（⌘Q）再重新打开**。
+
+播放栏音量按钮左边会多出「播放速度」「定时关闭」（月亮）和「音频输出」三个按钮，侧边栏「我的音乐」里多出「听歌统计」，设置页最后多出「汽水增强」一节。升级到新版本也是同样的命令。
 
 macOS 可能会提示「已添加后台项目」。这是自动补丁服务（以及 AirPlay 助手），请保持允许（系统设置 → 通用 → 登录项与扩展）；关掉补丁服务不影响已有补丁，只是汽水音乐热更新后不会自动补回来。
 
@@ -111,9 +175,11 @@ macOS 没有让第三方 App「只把自己的声音投到 AirPlay」的公开�
 
 装好后，在「音频输出」菜单里会多出「AirPlay」一组，列出局域网里的 AirPlay 设备，点一下就开始推流。
 
+> [!WARNING]
+> **实验性功能。** 作者只用 pyatv 自带的虚拟 AirPlay 接收端做过端到端测试（包括设备音量和延迟），还没有在各种真实设备上验证；欢迎反馈。
+
 注意：
 
-- **实验性功能。** 作者只用 pyatv 自带的虚拟 AirPlay 接收端做过端到端测试（包括设备音量和延迟），还没有在各种真实设备上验证；欢迎反馈。
 - AirPlay 本身有大约 2 秒延迟，暂停后设备上可能还会再播一两秒。
 - 设备如果设置了密码或限制了访问（例如 HomePod 只允许同一家庭的成员访问），可能连不上；可以在家庭 App 里把扬声器的访问权限改成「同一网络中的所有人」再试。
 
@@ -135,6 +201,9 @@ macOS 没有让第三方 App「只把自己的声音投到 AirPlay」的公开�
 汽水增强本身只有一处会联网：**检查新版本**。每天最多一次，读取本仓库里的 [`version.json`](version.json)（读不到时改查 GitHub 的发布接口），不带 cookie、不带来源页面，有新版本时提醒一次、不会自动安装。可以在 设置 → 汽水增强 → 检查新版本 里关闭。AirPlay 助手只和局域网里的 AirPlay 设备通信。
 
 ## 工作原理
+
+<details>
+<summary>展开：补丁怎么打上去、各功能怎么接入汽水音乐、装在哪里</summary>
 
 汽水音乐是 Electron 应用。它的界面代码并不在 App 本体里，而是来自下载到用户目录的**热更新包**：
 
@@ -163,6 +232,8 @@ D=~/Library/Application\ Support/SodaAudioOutput
 "$D/soda-audio-output-agent" status      # 查看补丁状态
 "$D/soda-audio-output-agent" --now       # 立即重新打补丁
 ```
+
+</details>
 
 ## 兼容性
 
@@ -203,7 +274,7 @@ Intel Mac 理论上可用，未实测。仅支持 Mac 版。
 ```sh
 tests/run.sh          # 功能脚本的测试：无头 Chrome，模拟的设备、服务中心、播放引擎和 AirPlay 助手，不碰真实硬件、不联网
 tests/run-airplay.sh  # AirPlay 助手的集成测试：pyatv 自带的虚拟接收端（只在 127.0.0.1），不连接真实设备
-node docs/render.mjs  # 重新生成 README 里的预览图
+node docs/render.mjs  # 重新生成 README 里的预览图和品牌图片（docs/brand）
 ```
 
 每次推送到 main 或提交 PR 时，GitHub Actions 会在 macOS 上自动跑这两套测试（见 `.github/workflows/test.yml`）。
@@ -215,6 +286,7 @@ node docs/render.mjs  # 重新生成 README 里的预览图
 - `tests/fake-app.js` —— 测试用的「假汽水音乐」
 - `docs/preview.html` —— 预览图的模拟页面
 - `version.json` —— 当前版本号（新版本提醒读它；发布新版本时一起更新）
+- `docs/brand/` —— 标志、横幅、社交预览图、界面展示图和功能图标（原创图形，`node docs/render.mjs brand` 重新生成）
 
 调试小提示：汽水音乐带 `--remote-debugging-port` 启动会直接崩溃（反调试），可以用 `ELECTRON_ENABLE_LOGGING=1` 启动看控制台输出，或在 DevTools 控制台里用 `__sodaPlus.state()` 查看状态。
 
@@ -228,6 +300,12 @@ node docs/render.mjs  # 重新生成 README 里的预览图
 ## License
 
 [MIT](LICENSE)
+
+<div align="center">
+<br>
+<img src="docs/brand/logo.svg" width="64" alt="汽水增强的标志"><br>
+<sub>汽水增强 · 非官方开源项目 · 与汽水音乐、北京抖音科技有限公司无关</sub>
+</div>
 
 ---
 

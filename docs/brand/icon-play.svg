@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#2c3874"/><stop offset=".6" stop-color="#151b3d"/><stop offset="1" stop-color="#0c1027"/></linearGradient>
+    <radialGradient id="fizz" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#c4f5ff"/><stop offset="1" stop-color="#43c8f0"/></radialGradient>
+    <radialGradient id="hot" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff3f6"/><stop offset=".45" stop-color="#ff9db4"/><stop offset="1" stop-color="#f2386a"/></radialGradient>
+    <linearGradient id="cit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff9f43"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <rect x=".75" y=".75" width="62.5" height="62.5" rx="15.25" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1.5"/>
+  <path d="M27 22.5v19a1.6 1.6 0 0 0 2.4 1.4l15.6-9.5a1.6 1.6 0 0 0 0-2.8l-15.6-9.5a1.6 1.6 0 0 0-2.4 1.4z" fill="#fff6ea"/>
+  <path d="M50.5 24a20 20 0 1 0 1.2 13" fill="none" stroke="#6fe3ff" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M51.8 16.5l-.8 8.2-8-1.6" fill="none" stroke="#6fe3ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
