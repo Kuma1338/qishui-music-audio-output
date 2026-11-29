@@ -1,21 +1,36 @@
-# 汽水音乐 · 音频输出选择
+# 汽水增强 · 汽水音乐 Mac 版增强插件
 
-给 **汽水音乐（Soda Music）Mac 版** 加一个类似 Apple Music 的「音频输出」菜单：在播放栏里直接选汽水音乐用哪个设备出声——内建扬声器、蓝牙耳机 / 音箱、USB 声卡、显示器（HDMI / DisplayPort）……
+给 **汽水音乐（Soda Music）Mac 版** 补上一些更人性化的功能，全部融进汽水音乐原生的界面里：
 
-**只切换汽水音乐自己的输出，不改系统默认输出，也不影响其它 App。** 比如系统声音留在电脑扬声器上，汽水音乐单独走蓝牙音箱。
+- **音频输出选择**：像 Apple Music 一样，在播放栏里选汽水音乐用哪个设备出声（内建扬声器、蓝牙耳机 / 音箱、USB 声卡、显示器……）。**只切换汽水音乐自己的输出，不改系统默认输出，也不影响其它 App。**
+- **AirPlay（实验性）**：把汽水音乐的声音推到 HomePod、Apple TV、支持 AirPlay 的电视 / 音箱；调音量时调的是设备自己的音量，歌词会延后和听到的声音对齐，也可以记住上次的设备（需要额外安装 [AirPlay 组件](#airplay)）。
+- **均衡器**：10 段均衡器，内置流行、摇滚、古典、人声、低音增强等预设，可以自己拖动调节，自动防破音；可以让耳机、音箱、AirPlay 设备**各自记住自己的均衡器**。
+- **音量平衡**：自动测量每首歌的响度，切歌时音量不再忽大忽小（详见[音量平衡](#音量平衡)）。
+- **夜间模式**：压缩音量起伏，小声更清楚、大声不刺耳。
+- **跳到副歌**：进度条上标出副歌位置，点一下或按 J 直接跳到副歌；也可以让每首歌都从副歌开始播放，快速试听新歌。
+- **播放速度与 A-B 循环**：0.5～2 倍速（可保持音调），反复播放一段（练歌、学乐器、听播客）。
+- **定时关闭**：15 / 30 / 45 / 60 / 90 分钟、播完当前歌曲、或自定义时长；结束前 30 秒渐弱，可选「到时间后播完这首再停」。
+- **音乐闹钟**：到点自动继续播放，从静音逐渐变响；可以按星期重复。
+- **听歌统计与听歌报告**：收听时长、播放次数、最常听的歌曲和歌手、每周各时段的听歌习惯；本月 / 上个月 / 今年 / 去年的听歌报告可以保存成图片。数据只保存在本机。
+- **暂停 / 继续淡入淡出**、**输出设备断开自动暂停**（不会突然从电脑扬声器外放）、**按输出设备记住音量**、**← / → 快退 / 快进**。
+- **诊断信息**和**新版本提醒**（可关闭）。
 
-![预览](docs/preview.png)
+每一项都可以在汽水音乐 **设置 → 汽水增强** 里单独开关。
+
+| 音频输出（含 AirPlay） | 播放速度与 A-B 循环 | 定时关闭与闹钟 |
+| --- | --- | --- |
+| ![音频输出](docs/preview-output.png) | ![播放速度与循环](docs/preview-speed.png) | ![定时关闭](docs/preview-timer.png) |
+
+| 均衡器与音量平衡 | 音乐闹钟 | 听歌报告 |
+| --- | --- | --- |
+| ![均衡器](docs/preview-eq.png) | ![音乐闹钟](docs/preview-alarm.png) | ![听歌报告](docs/preview-report.png) |
+
+| 听歌统计 | 设置 → 汽水增强 |
+| --- | --- |
+| ![听歌统计](docs/preview-stats.png) | ![设置](docs/preview-settings.png) |
 
 > 非官方项目，与汽水音乐、北京抖音科技有限公司无关。
-> 不修改 App 本体，不调用汽水音乐的任何网络接口，不涉及会员、版权内容或账号。
-
-## 功能
-
-- 播放栏音量按钮左边多一个「音频输出」按钮，外观沿用汽水音乐原生按钮的样式
-- 「跟随系统」= 原来的行为；也可以指定任意一个输出设备，选中后按钮高亮
-- 选择会被记住，重启汽水音乐后仍然有效
-- 选中的设备断开时，自动临时改用系统输出；重新连上后自动切回（蓝牙设备重新配对也能认出来）
-- 汽水音乐下载新的热更新包后，自动重新打补丁
+> 不修改 App 本体，不调用汽水音乐的任何网络接口，不涉及会员、版权内容或账号。截图里的歌名、歌手都是虚构的。
 
 ## 安装
 
@@ -30,17 +45,23 @@
 curl -fsSL https://raw.githubusercontent.com/Kuma1338/qishui-music-audio-output/main/install.sh | zsh
 ```
 
+想同时装上 AirPlay 组件：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Kuma1338/qishui-music-audio-output/main/install.sh | zsh -s -- --with-airplay
+```
+
 也可以先下载再安装：
 
 ```sh
 git clone https://github.com/Kuma1338/qishui-music-audio-output.git
 cd qishui-music-audio-output
-./install.sh
+./install.sh                  # 或 ./install.sh --with-airplay
 ```
 
-装好后 **完全退出汽水音乐（⌘Q）再重新打开**，播放栏音量按钮左边就是新按钮。
+装好后 **完全退出汽水音乐（⌘Q）再重新打开**。播放栏音量按钮左边会多出「播放速度」「定时关闭」（月亮）和「音频输出」三个按钮，侧边栏「我的音乐」里多出「听歌统计」，设置页最后多出「汽水增强」一节。升级到新版本也是同样的命令。
 
-macOS 可能会提示「已添加后台项目：soda-audio-output-agent」。这是自动补丁服务，请保持允许（系统设置 → 通用 → 登录项与扩展）；关掉它不影响已有补丁，只是汽水音乐热更新后不会自动补回来。
+macOS 可能会提示「已添加后台项目」。这是自动补丁服务（以及 AirPlay 助手），请保持允许（系统设置 → 通用 → 登录项与扩展）；关掉补丁服务不影响已有补丁，只是汽水音乐热更新后不会自动补回来。
 
 ## 卸载
 
@@ -48,20 +69,85 @@ macOS 可能会提示「已添加后台项目：soda-audio-output-agent」。这
 ~/Library/Application\ Support/SodaAudioOutput/uninstall.sh
 ```
 
-然后完全退出并重新打开汽水音乐，即恢复原样。
+然后完全退出并重新打开汽水音乐，即恢复原样。听歌统计和音量平衡的数据保存在汽水音乐自己的数据目录里，卸载后不会被删除，重新安装后还在。
+
+## 快捷键
+
+| 按键 | 作用 | 对应的开关 |
+| --- | --- | --- |
+| ← / → | 后退 / 快进 10 秒（按住 ⇧ 为 30 秒） | 方向键快退 / 快进 |
+| J | 跳到副歌 | 副歌标记 |
+| L | 设置 A 点 → 设置 B 点并开始循环 → 结束循环 | A-B 循环与变速快捷键 |
+| [ / ] | 调慢 / 调快（0.5、0.75、1、1.25、1.5、2 倍） | A-B 循环与变速快捷键 |
+
+汽水音乐自己的快捷键优先；在输入框里打字、录制快捷键时不会触发。
+
+## 音量平衡
+
+汽水音乐的歌曲数据里没有响度信息，所以汽水增强自己测：
+
+- 播放时用 ITU-R BS.1770 的方法（K 加权、400 毫秒分块、绝对 / 相对门限）测出每首歌的整体响度和峰值，并按汽水音乐当时实际用的音量换算回歌曲本身的响度；测量只在本机进行。
+- 测到的结果按歌曲保存在本机（最多 20000 首）。打开「音量平衡」后，再播到测过的歌时把它对齐到 -14 LUFS（主流流媒体常用的响度）：太响的歌调小，太轻的歌最多调大 6 dB，而且调大后峰值不超过 -1 dBFS，不会破音。
+- 第一次播放的歌还没有测量结果，先按你听过的歌的平均响度处理；播到 20 秒时如果差得很多，会平滑地修正一次，下次再播就完全对齐了。
+- 均衡器面板里能看到当前歌曲的响度和调整量。没开「音量平衡」时也会测量（只是不调整），所以打开后马上就能用上之前听过的歌。
+
+## AirPlay
+
+macOS 没有让第三方 App「只把自己的声音投到 AirPlay」的公开接口（Apple Music 用的是系统私有能力），所以这里用一个本机的小助手来做：
+
+- 汽水增强在总音量之后采集汽水音乐的声音（44.1 kHz / 16 位 / 立体声），实时发给助手；
+- 助手（`airplay/soda_airplay.py`）用开源库 [pyatv](https://github.com/postlund/pyatv)（MIT）把声音推送到选中的 AirPlay 设备；
+- 推流时本机不出声；淡入淡出、定时关闭、均衡器、音量平衡同样生效；切回本机设备、关掉汽水音乐或设备断开时自动停止。
+
+可以在 设置 → 汽水增强 里调整：
+
+- **AirPlay 用设备音量**（默认开）：推流保持满幅，调汽水音乐的音量时改的是 AirPlay 设备自己的音量（和 Apple Music 一样），小音量时音质更好。
+- **AirPlay 时歌词对齐声音**（默认开）：AirPlay 有一两秒的延迟，推流时汽水音乐的歌词页会晚相应的时间，和听到的声音同步；点击歌词跳转也会跳到正确的位置。桌面歌词暂不支持。
+- **记住上次的 AirPlay 设备**（默认关）：重新打开汽水音乐后，第一次开始播放时自动连回上次用的 AirPlay 设备（只在你开始播放时才连接，打开汽水音乐本身不会让别的房间出声）。在输出菜单里选了本机设备就会忘掉它。
+
+安装：运行安装命令时加上 `--with-airplay`。需要 Python 3.9 及以上（有 Homebrew 的话会优先用 Homebrew 的 Python；没有的话可以先 `brew install python@3.12`）。组件装在 `~/Library/Application Support/SodaAudioOutput/airplay`，约 60 MB；助手由 LaunchAgent `local.soda-airplay` 常驻，只监听本机 `127.0.0.1:17611`，只接受来自汽水音乐页面的连接，日志在 `~/Library/Logs/soda-airplay.log`。
+
+装好后，在「音频输出」菜单里会多出「AirPlay」一组，列出局域网里的 AirPlay 设备，点一下就开始推流。
+
+注意：
+
+- **实验性功能。** 作者只用 pyatv 自带的虚拟 AirPlay 接收端做过端到端测试（包括设备音量和延迟），还没有在各种真实设备上验证；欢迎反馈。
+- AirPlay 本身有大约 2 秒延迟，暂停后设备上可能还会再播一两秒。
+- 设备如果设置了密码或限制了访问（例如 HomePod 只允许同一家庭的成员访问），可能连不上；可以在家庭 App 里把扬声器的访问权限改成「同一网络中的所有人」再试。
+
+## 听歌统计的数据
+
+- 保存在汽水音乐自己的数据目录里一个独立的 IndexedDB 库（`sodaPlusStats`），**不占用汽水音乐 localStorage 的配额**，也不碰它自己的数据库；汽水音乐的「清除缓存」和热更新都不会影响它。
+- 按播放进度计时：暂停、拖动进度条、电脑睡眠都不会被算进去；变速播放时按真实时间算；一首歌听够一半（最长按 4 分钟算）计为一次播放。
+- 按天汇总（含 24 小时分布），不记录逐条的播放日志；按天的数据保留 3 年，歌曲最多保留 20000 首，超出时自动清理最久没听的。
+- 统计面板底部可以「导出」成 JSON 备份、「导入」恢复，或「清除统计」；右上角的「听歌报告」可以把本月、上个月、今年、去年的总结保存成图片。数据不会上传到任何地方。
+
+## 音乐闹钟
+
+- 在「定时关闭」菜单底部，或 设置 → 汽水增强 → 音乐闹钟 里设置：时间、按星期重复（或只响一次）、渐强时长（30 秒～5 分钟）。
+- 到点后从当前播放列表继续播放，用汽水增强的总音量从静音逐渐变响，不改汽水音乐自己的音量。如果那时已经在播放，就不打断。
+- **需要汽水音乐开着、电脑没有进入睡眠。** 电脑睡眠时错过的闹钟，醒来后超过 10 分钟就不再补响。
+
+## 网络访问
+
+汽水增强本身只有一处会联网：**检查新版本**。每天最多一次，读取本仓库里的 [`version.json`](version.json)（读不到时改查 GitHub 的发布接口），不带 cookie、不带来源页面，有新版本时提醒一次、不会自动安装。可以在 设置 → 汽水增强 → 检查新版本 里关闭。AirPlay 助手只和局域网里的 AirPlay 设备通信。
 
 ## 工作原理
 
-汽水音乐是 Electron 应用，所有播放都经过同一个 WebAudio `AudioContext`（`<video>` → MediaElementSource → 音效 → 音量 → 输出）。
-注入的脚本 `src/soda-audio-output.js` 在页面脚本运行之前接管 `AudioContext`，再用 Chromium 的 `AudioContext.setSinkId()` 把它路由到选中的 CoreAudio 设备——这和浏览器网页选择扬声器用的是同一个标准接口。
-
-汽水音乐的界面代码并不在 App 本体里，而是来自它下载到用户目录的**热更新包**：
+汽水音乐是 Electron 应用。它的界面代码并不在 App 本体里，而是来自下载到用户目录的**热更新包**：
 
 ```
 ~/Library/Application Support/SodaMusic/Packages/<版本>/main.asar
 ```
 
-`src/patcher.js` 往这个 `main.asar` 里追加脚本，并在 `main.html` 的 `<head>` 最前面引用它：
+`src/patcher.js` 往这个 `main.asar` 里追加 `soda-audio-output.js`，并在 `main.html` 的 `<head>` 最前面引用它，让它先于汽水音乐自己的代码运行：
+
+- **音频**：汽水音乐的所有播放都经过同一个 WebAudio `AudioContext`。脚本接管 `AudioContext`，把原本直接连到扬声器的输出改接到自己的一条链：入口（响度计）→ 音量平衡 → 前级（防破音）→ 10 段均衡器 →（夜间模式压缩）→ 总音量（淡入淡出、定时渐弱、闹钟渐强）→ 本机输出；输出设备用 Chromium 的 `AudioContext.setSinkId()` 切换，AirPlay 从总音量之后采集。渐弱按音频时钟计时，结束后才真正暂停。
+- **播放控制**：汽水音乐启动时把「服务中心」的工厂挂在全局对象上，脚本借此拿到服务中心，像汽水音乐自己一样调用播放、暂停、音量、进度和提示框等内部服务。暂停 / 继续的淡入淡出放在播放引擎这一层，鼠标、空格、媒体键、控制中心、桌面歌词等所有入口都会经过。
+- **界面**：按钮、设置项、侧边栏入口会复制相邻原生组件的样式属性，外观和汽水音乐原生控件一致；汽水音乐重新渲染时会自动放回。
+- 如果汽水音乐改版导致某项能力拿不到，相关功能会自动停用，**不影响正常播放**。设置 → 汽水增强 → 诊断信息 里能看到每项能力是否接入成功。
+
+另外：
 
 - **App 本体（/Applications/汽水音乐.app）完全不动**，签名保持完好（macOS 也不允许随意修改它）
 - 首次打补丁前备份原文件，卸载时移除补丁
@@ -78,38 +164,62 @@ D=~/Library/Application\ Support/SodaAudioOutput
 
 ## 兼容性
 
-已测试：汽水音乐 3.7.0（App 本体）+ 热更新包 3.8.0、3.9.0，macOS 26，Apple Silicon。
+已测试：汽水音乐 3.7.0、3.9.0（App 本体），热更新包 3.8.0 和 3.9.0 的代码，macOS 26，Apple Silicon。
 Intel Mac 理论上可用，未实测。仅支持 Mac 版。
 
 ## 限制
 
-- **不支持 AirPlay（HomePod、Apple TV、AirPlay 电视等）。** macOS 没有向第三方应用开放「只把某个 App 的声音投到 AirPlay」的能力，Apple Music 用的是系统私有接口。需要的话可以在控制中心「声音」里把系统输出切到 AirPlay 设备，汽水音乐选「跟随系统」即可。
-- **需要热更新包。** 汽水音乐只有在热更新包版本**高于** App 本体时才会使用热更新包。刚装好最新版、还没收到过热更新时，汽水音乐用的是 App 本体里的代码，补丁没有落脚点，按钮不会出现；等它下载到下一个热更新包，补丁服务会自动打上，重启即可。同理，如果 App 本体被升级到和热更新包相同的版本，按钮会暂时消失，直到下一个热更新包。
-- **依赖汽水音乐的内部实现。** 如果汽水音乐大改播放器或播放栏，按钮可能不出现（不会影响正常播放）。欢迎提 issue。
+- **需要热更新包。** 汽水音乐只有在热更新包版本**高于** App 本体时才会使用热更新包。刚装好最新版、还没收到过热更新时，汽水音乐用的是 App 本体里的代码，补丁没有落脚点，功能不会出现；等它下载到下一个热更新包，补丁服务会自动打上，重启即可。同理，如果 App 本体被升级到不低于热更新包的版本（比如本体自动更新到 3.9.0，而热更新包还是 3.8.0），功能会暂时消失，直到下一个热更新包；`soda-audio-output-agent status` 会用 ⚠ 提示这种情况。
+- **依赖汽水音乐的内部实现。** 如果汽水音乐大改播放器、播放栏或设置页，部分功能可能失效（不会影响正常播放）。欢迎提 issue，附上诊断信息。
+- 定时关闭的倒计时和播放速度不会跨重启保留；输出设备断开时，从断开到暂停可能有一瞬间（几百毫秒）从新设备漏出声音。
+- 副歌位置来自汽水音乐的歌曲数据，少数歌曲没有。
+- 汽水音乐自带的「智能音效」可以和这里的均衡器同时开，效果会叠加（先经过智能音效，再经过均衡器）。
+- 音乐闹钟需要汽水音乐开着、电脑没有睡眠。
 
 ## 常见问题
 
 **按钮没出现？**
-先完全退出（⌘Q）再打开汽水音乐。还不行就看 `soda-audio-output-agent status` 和日志 `~/Library/Logs/soda-audio-output.log`：如果显示没有热更新包，见上面的[限制](#限制)。
+先完全退出（⌘Q）再打开汽水音乐。还不行就看 `soda-audio-output-agent status` 和日志 `~/Library/Logs/soda-audio-output.log`：如果显示没有热更新包，或者用 ⚠ 提示 App 本体版本不低于热更新包，见上面的[限制](#限制)。
 
-**怎么确认真的只改了汽水音乐？**
+**某个功能不想要？**
+设置 → 汽水增强 里逐项关掉即可；播放栏上的三个按钮也可以单独隐藏。
+
+**输出菜单里没有 AirPlay 设备？**
+先确认装了 AirPlay 组件（菜单里会提示），再看 `~/Library/Logs/soda-airplay.log`。设备要和电脑在同一个局域网里。
+
+**开了音量平衡，整体变小声了？**
+现在很多歌曲做得很响（-8 LUFS 左右），对齐到 -14 LUFS 后会变小一些，把汽水音乐的音量调大一点即可；这样切歌时音量就一致了。
+
+**怎么确认真的只改了汽水音乐的输出？**
 运行 `swift tools/audio-routes.swift`（需要 Xcode 或 Command Line Tools），会列出每个正在出声的进程实际输出到哪个设备。汽水音乐的声音来自 `com.soda.music.helper`。
 
 **会不会影响账号？**
-本项目只在本地改变声音输出设备，不碰网络请求、账号、会员和版权保护相关逻辑。但它确实修改了客户端代码，这可能违反汽水音乐的用户协议，客户端内置的安全组件理论上也能察觉。请自行判断，风险自负。
+本项目只在本地处理声音输出和播放控制，不碰汽水音乐的网络请求、账号、会员和版权保护相关逻辑。但它确实修改了客户端代码，这可能违反汽水音乐的用户协议，客户端内置的安全组件理论上也能察觉。请自行判断，风险自负。
 
 ## 开发
 
 ```sh
-tests/run.sh          # 用无头 Chrome 跑功能脚本的测试（模拟设备，不碰真实硬件）
+tests/run.sh          # 功能脚本的测试：无头 Chrome，模拟的设备、服务中心、播放引擎和 AirPlay 助手，不碰真实硬件、不联网
+tests/run-airplay.sh  # AirPlay 助手的集成测试：pyatv 自带的虚拟接收端（只在 127.0.0.1），不连接真实设备
+node docs/render.mjs  # 重新生成 README 里的预览图
 ```
 
-- `src/soda-audio-output.js` —— 注入到汽水音乐里的功能脚本（按钮、菜单、路由）
+- `src/soda-audio-output.js` —— 注入到汽水音乐里的功能脚本（服务接入、音频图、各功能、界面）
 - `src/patcher.js` —— 零依赖的 asar 补丁程序：`patch` / `unpatch` / `status`
 - `src/soda-audio-output-agent` —— LaunchAgent 入口，负责找到汽水音乐并运行 patcher
-- `docs/preview.html` —— 生成 `docs/preview.png` 的模拟页面
+- `airplay/soda_airplay.py` —— AirPlay 助手（pyatv）
+- `tests/fake-app.js` —— 测试用的「假汽水音乐」
+- `docs/preview.html` —— 预览图的模拟页面
+- `version.json` —— 当前版本号（新版本提醒读它；发布新版本时一起更新）
 
-调试小提示：汽水音乐带 `--remote-debugging-port` 启动会直接崩溃（反调试），可以用 `ELECTRON_ENABLE_LOGGING=1` 启动看控制台输出，或在 DevTools 控制台里用 `__sodaAudioOutput.state()` 查看状态。
+调试小提示：汽水音乐带 `--remote-debugging-port` 启动会直接崩溃（反调试），可以用 `ELECTRON_ENABLE_LOGGING=1` 启动看控制台输出，或在 DevTools 控制台里用 `__sodaPlus.state()` 查看状态。
+
+## 更新记录
+
+- **v2.2.0**：新增音量平衡、均衡器按输出设备分别记住、播放速度与 A-B 循环、音乐闹钟、听歌报告与「每周听歌时段」热力图、诊断信息、新版本提醒；AirPlay 支持设备音量、歌词对齐和记住上次的设备；变速播放时听歌统计按真实时间计算；补丁状态会提示「App 本体升级后补丁暂不生效」的情况。
+- **v2.1.0**：新增 AirPlay（实验性，可选组件）、跳到副歌、均衡器、夜间模式、听歌统计。
+- **v2.0.0**：新增定时关闭、暂停 / 继续淡入淡出、输出设备断开自动暂停、按输出设备记住音量、方向键快退 / 快进，以及设置页「汽水增强」开关。
+- **v1.0.0**：音频输出选择。
 
 ## License
 
@@ -119,10 +229,18 @@ tests/run.sh          # 用无头 Chrome 跑功能脚本的测试（模拟设备
 
 ## English
 
-**Soda Music · Audio Output Picker** — adds an Apple-Music-style output device menu to the macOS client of Soda Music (汽水音乐). Pick which output device *only Soda Music* plays to (built-in speakers, Bluetooth, USB DAC, HDMI/DisplayPort…) without changing the system default output.
+**汽水增强 (Soda Music Plus)** — quality-of-life features for the macOS client of Soda Music (汽水音乐), blended into the app's native UI:
 
-It works by hooking the app's single WebAudio `AudioContext` and calling Chromium's `AudioContext.setSinkId()`. The script is injected into the app's hot-update package (`~/Library/Application Support/SodaMusic/Packages/<version>/main.asar`); the signed app bundle is never touched. A LaunchAgent re-applies the patch whenever the app downloads a new hot-update package.
+- **Per-app audio output picker** (Apple-Music style) and **AirPlay** (experimental, optional component built on [pyatv](https://github.com/postlund/pyatv)) with device volume, lyric delay compensation and remember-last-device.
+- **10-band equalizer** with presets (optionally remembered per output device), **loudness normalization** (BS.1770 measurement of each track, stored locally, aligned to -14 LUFS with peak-limited boost), and **night mode** (dynamic range compression).
+- **Jump to chorus**, **playback speed** (0.5–2×, pitch preserved) and **A-B loop**.
+- **Sleep timer** and **music alarm** (resumes playback with a fade-in at a scheduled time).
+- **Listening statistics** stored locally in IndexedDB, a weekday × hour heatmap, and shareable **listening reports** (rendered to PNG).
+- **Fade on pause / resume**, **auto-pause when the output device disconnects**, **per-device volume memory**, **← / → seeking**, a **diagnostics** page and an optional **update check** (reads `version.json` from this repo at most once a day).
+- Every feature can be toggled in *Settings → 汽水增强*.
 
-Install: `curl -fsSL https://raw.githubusercontent.com/Kuma1338/qishui-music-audio-output/main/install.sh | zsh` (or clone and run `./install.sh`), then quit (⌘Q) and reopen Soda Music. Uninstall: `~/Library/Application Support/SodaAudioOutput/uninstall.sh`.
+It hooks the app's single WebAudio `AudioContext` (`setSinkId()`, a loudness-meter / EQ / compressor / master-gain chain and an AudioWorklet tap for AirPlay) and the app's own service container (exposed through a global factory) to control playback. The script is injected into the app's hot-update package (`~/Library/Application Support/SodaMusic/Packages/<version>/main.asar`); the signed app bundle is never touched. A LaunchAgent re-applies the patch whenever the app downloads a new hot-update package.
 
-AirPlay receivers are not supported (macOS offers no public per-app AirPlay routing). Unofficial project, not affiliated with Soda Music or Beijing Douyin Technology Co., Ltd. Use at your own risk.
+Install: `curl -fsSL https://raw.githubusercontent.com/Kuma1338/qishui-music-audio-output/main/install.sh | zsh` (append `-s -- --with-airplay` for AirPlay), then quit (⌘Q) and reopen Soda Music. Uninstall: `~/Library/Application Support/SodaAudioOutput/uninstall.sh`.
+
+Unofficial project, not affiliated with Soda Music or Beijing Douyin Technology Co., Ltd. Use at your own risk.

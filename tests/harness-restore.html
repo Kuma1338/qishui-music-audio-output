@@ -1,40 +1,44 @@
 <!doctype html><html><head><meta charset="utf-8">
-<script>
-// ---- mocks (no real devices touched) ----
-let devs = [
-  {kind:'audiooutput', deviceId:'default', label:'Default - 内建扬声器 (Built-in)', groupId:'g1'},
-  {kind:'audiooutput', deviceId:'spk', label:'内建扬声器 (Built-in)', groupId:'g1'},
-  {kind:'audiooutput', deviceId:'bt', label:'蓝牙音箱 (Bluetooth)', groupId:'g2'},
-  {kind:'audiooutput', deviceId:'hdmi', label:'外接显示器 (HDMI)', groupId:'g3'},
-];
-const et = new EventTarget();
-Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {
-  enumerateDevices: async () => devs.map(d => ({...d})),
-  addEventListener: (t, f) => et.addEventListener(t, f) } });
-window.__setDevs = d => { devs = d; et.dispatchEvent(new Event('devicechange')); };
-const sinks = new WeakMap();
-const check = id => { if (id && !devs.some(d => d.deviceId === id)) throw new DOMException('not found', 'NotFoundError'); };
-for (const proto of [AudioContext.prototype, HTMLMediaElement.prototype]) {
-  Object.defineProperty(proto, 'sinkId', { configurable: true, get() { return sinks.get(this) ?? ''; } });
-  proto.setSinkId = async function (id) { check(id); sinks.set(this, id); };
-}
-HTMLMediaElement.prototype.play = async function () {};
-</script>
+<script src="fake-app.js"></script>
+<script>FakeWS.mode = 'up';</script>
 <script src="../src/soda-audio-output.js"></script>
+<script>FakeApp.boot();</script>
 </head><body>
 <div class="bottom-player"><div class="controls actions actions-right"><div class="button" data-v-abc>Q</div><div class="button" data-v-abc><div class="referer"></div>V</div><div class="button" data-v-abc>L</div></div></div>
 <pre id="out">pending</pre>
 <script>
+// 模拟重启：第一页留下的偏好应当生效
 (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const R = []; const ok = (name, cond, info) => R.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${info !== undefined ? '  → ' + JSON.stringify(info) : ''}`);
+  const R = [];
+  const ok = (name, cond, info) => R.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${info !== undefined && !cond ? '  → ' + JSON.stringify(info) : ''}`);
+  const A = FakeApp;
   try {
-    const ctx = new AudioContext(); await sleep(300);
-    ok('重启后按设备名恢复偏好（旧 deviceId 失效）', ctx.sinkId === 'hdmi', ctx.sinkId);
-    ok('偏好 deviceId 自动修正', JSON.parse(localStorage.getItem('sodaAudioOutput.v1')).id === 'hdmi');
-    ok('启动时设备在线不弹提示', !document.querySelector('.sao-toast:not(.sao-hidden)'));
-    localStorage.removeItem('sodaAudioOutput.v1');
-  } catch (e) { R.push('ERROR ' + e.stack); }
+    await sleep(600);
+    ok('重启后按设备名恢复输出（旧 deviceId 失效）', A.ctx.sinkId === 'hdmi', A.ctx.sinkId);
+    ok('偏好里的 deviceId 自动修正', JSON.parse(localStorage.getItem('sodaAudioOutput.v1')).id === 'hdmi');
+    ok('启动时设备在线，不弹提示', A.calls.toasts.length === 0, A.calls.toasts);
+    ok('启动时恢复该设备记住的音量 33%', A.calls.setVolume[0] === 0.33, A.calls.setVolume);
+    ok('设置保留：「定时关闭」按钮保持隐藏', !document.getElementById('sao-timer-button') && !!document.getElementById('sao-button'));
+    const g = __sodaPlus.eq.graph(A.ctx);
+    ok('均衡器设置在启动时直接生效', g.filters[0].gain.value === 5.5 && g.night === true, [g.filters[0].gain.value, g.night]);
+    const all = await __sodaPlus.stats.load('all');
+    ok('听歌统计跨重启保留（IndexedDB）', all.songCount === 2 && all.plays === 1, [all.songCount, all.plays]);
+    await __sodaPlus.loudness.ready();
+    const lr = __sodaPlus.loudness.map().get('ld1');
+    ok('音量平衡测得的响度跨重启保留', !!lr && Math.abs(lr.l + 20) < 0.5, lr);
+    ok('播放速度重启后回到 1×', __sodaPlus.play.rate() === 1 && A.engine.player.playbackRate === 1);
+    ok('记住的 AirPlay 设备：打开时不自动连接', FakeWS.all.length === 0 && __sodaPlus.airplay.state().active === null);
+    await A.P.resume();
+    const t0 = performance.now();
+    while (!(__sodaPlus.airplay.state().active && __sodaPlus.airplay.state().active.state === 'streaming') && performance.now() - t0 < 4000) await new Promise(r => setTimeout(r, 50));
+    const ws = FakeWS.all.at(-1);
+    ok('记住的 AirPlay 设备：第一次按播放时自动连回', !!ws && ws.messages.some(m => m.type === 'connect' && m.id === 'ap1') && __sodaPlus.airplay.state().active?.name === '客厅音箱', __sodaPlus.airplay.state());
+    await __sodaPlus.airplay.stop();
+    await A.P.suspend();
+    await __sodaPlus.stats.clear();
+    localStorage.clear();
+  } catch (e) { R.push('ERROR ' + (e && e.stack || e)); }
   document.getElementById('out').textContent = R.join('\n');
 })();
 </script></body></html>

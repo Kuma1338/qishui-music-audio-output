@@ -1,74 +1,567 @@
 <!doctype html><html><head><meta charset="utf-8">
-<script>
-// ---- mocks (no real devices touched) ----
-let devs = [
-  {kind:'audiooutput', deviceId:'default', label:'Default - 内建扬声器 (Built-in)', groupId:'g1'},
-  {kind:'audiooutput', deviceId:'spk', label:'内建扬声器 (Built-in)', groupId:'g1'},
-  {kind:'audiooutput', deviceId:'bt', label:'蓝牙音箱 (Bluetooth)', groupId:'g2'},
-  {kind:'audiooutput', deviceId:'hdmi', label:'外接显示器 (HDMI)', groupId:'g3'},
-];
-const et = new EventTarget();
-Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {
-  enumerateDevices: async () => devs.map(d => ({...d})),
-  addEventListener: (t, f) => et.addEventListener(t, f) } });
-window.__setDevs = d => { devs = d; et.dispatchEvent(new Event('devicechange')); };
-const sinks = new WeakMap();
-const check = id => { if (id && !devs.some(d => d.deviceId === id)) throw new DOMException('not found', 'NotFoundError'); };
-for (const proto of [AudioContext.prototype, HTMLMediaElement.prototype]) {
-  Object.defineProperty(proto, 'sinkId', { configurable: true, get() { return sinks.get(this) ?? ''; } });
-  proto.setSinkId = async function (id) { check(id); sinks.set(this, id); };
-}
-HTMLMediaElement.prototype.play = async function () {};
-</script>
+<script src="fake-app.js"></script>
 <script src="../src/soda-audio-output.js"></script>
+<script>FakeApp.boot();</script>
 </head><body>
-<div class="bottom-player"><div class="controls actions actions-right"><div class="button" data-v-abc>Q</div><div class="button" data-v-abc><div class="referer"></div>V</div><div class="button" data-v-abc>L</div></div></div>
+<div class="sidebar" data-v-sb><div class="menu my" data-v-sb><div class="title" data-v-sb>我的音乐</div><div class="item" data-v-sb><svg class="icon" data-v-sb></svg><div class="label" data-v-sb>我喜欢的音乐</div></div></div></div>
+<div class="bottom-player"><div class="progress" style="position:relative;width:1000px;height:20px"><div class="slider"></div></div><div class="controls actions actions-right"><div class="button" data-v-abc>Q</div><div class="button" data-v-abc><div class="referer"></div>V</div><div class="button" data-v-abc>L</div></div></div>
 <pre id="out">pending</pre>
 <script>
 (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const R = []; const ok = (name, cond, info) => R.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${info !== undefined ? '  → ' + JSON.stringify(info) : ''}`);
-  const S = () => __sodaAudioOutput.state();
-  const toastText = () => document.querySelector('.sao-toast:not(.sao-hidden)')?.textContent || '';
+  const R = [];
+  const ok = (name, cond, info) => R.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${info !== undefined && !cond ? '  → ' + JSON.stringify(info) : ''}`);
+  const A = FakeApp, P = A.P, C = A.calls;
+  const S = () => __sodaPlus.state();
+  const toasted = t => C.toasts.includes(t);
+  const lastToast = () => C.toasts[C.toasts.length - 1] || '';
+  const masterLast = () => (__param.length ? __param[__param.length - 1][1] : null);
+  // 某次渐变（method→target）的起点：紧挨在它前面的 setValueAtTime 的值
+  const rampStart = (method, target) => { const i = __param.findIndex(([m, x]) => m === method && x === target); return i > 0 && __param[i - 1][0] === 'setValueAtTime' ? __param[i - 1][1] : null; };
+  const $ = s => document.querySelector(s);
+  const waitFor = async (fn, ms = 2500) => { const t = performance.now(); while (!fn() && performance.now() - t < ms) await sleep(20); return fn(); };
+  const D = (def, ...rest) => [__dev('default', 'Default - ' + def), ...rest];
+  const SPK = __dev('spk', '内建扬声器 (Built-in)'), BT = __dev('bt', '蓝牙音箱 (Bluetooth)'), HDMI = __dev('hdmi', '外接显示器 (HDMI)'), HP = __dev('hp', '蓝牙耳机 (Bluetooth)');
   try {
-    const ctx = new AudioContext(); await sleep(150);
-    ok('启动时跟随系统', ctx.sinkId === '' && S().pref === null, ctx.sinkId);
-    ok('识别设备类型', JSON.stringify(S().devices.map(d => d.kind)) === '["builtin","bluetooth","display"]', S().devices);
-    const btn = document.getElementById('sao-button');
-    ok('按钮插在音量按钮前', [...btn.parentElement.children].map(c => c.id || c.textContent).join('|') === 'Q|sao-button|V|L');
-    ok('继承原生 scoped 属性', btn.hasAttribute('data-v-abc') && btn.firstElementChild.hasAttribute('data-v-abc'));
-    btn.click(); await sleep(150);
-    ok('菜单列出 跟随系统 + 3 个设备', [...document.querySelectorAll('.sao-item .sao-name')].map(n => n.textContent).join('/') === '跟随系统/内建扬声器/蓝牙音箱/外接显示器');
-    document.querySelector('.sao-item[data-key="bt"]').click(); await sleep(400);
-    ok('点选蓝牙音箱 → 路由到 bt', ctx.sinkId === 'bt', ctx.sinkId);
-    ok('偏好已保存', JSON.parse(localStorage.getItem('sodaAudioOutput.v1')).name === '蓝牙音箱');
-    ok('菜单选完自动关闭', document.querySelector('.sao-menu').classList.contains('sao-hidden'));
-    ok('按钮高亮', btn.classList.contains('active'));
-    const ctx2 = new AudioContext(); await sleep(150);
-    ok('之后新建的 AudioContext 也走蓝牙音箱', ctx2.sinkId === 'bt', ctx2.sinkId);
-    __setDevs(devs.filter(d => d.deviceId !== 'bt')); await sleep(700);
-    ok('蓝牙音箱断开 → 退回系统默认', ctx.sinkId === '' && ctx2.sinkId === '' && S().prefAvailable === false, [ctx.sinkId, ctx2.sinkId]);
-    ok('断开提示', toastText().includes('蓝牙音箱') && toastText().includes('未连接'), toastText());
-    btn.click(); await sleep(150);
-    const miss = document.querySelector('.sao-item[data-key="__missing__"]');
-    ok('菜单显示「未连接」项并保持勾选', !!miss && miss.classList.contains('sao-on') && miss.textContent.includes('未连接'));
-    document.body.click(); document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await sleep(100);
-    ok('点外面关闭菜单', document.querySelector('.sao-menu').classList.contains('sao-hidden'));
-    __setDevs([...devs, {kind:'audiooutput', deviceId:'bt-new', label:'蓝牙音箱 (Bluetooth)', groupId:'g2'}]); await sleep(700);
-    ok('蓝牙音箱重连（新 deviceId）→ 自动切回', ctx.sinkId === 'bt-new' && ctx2.sinkId === 'bt-new', ctx.sinkId);
-    ok('切回提示', toastText().includes('已切回'), toastText());
-    ok('偏好里的 deviceId 已更新', JSON.parse(localStorage.getItem('sodaAudioOutput.v1')).id === 'bt-new');
+    await sleep(300);
+    /* ── 基础 ── */
+    ok('接入汽水音乐服务', S().servicesReady === true);
+    ok('总音量节点接在 destination 前', __sodaPlus.state().master.length === 1);
+    const host = $('.actions-right');
+    ok('按钮顺序：速度、定时、输出都在音量按钮前', [...host.children].map(c => c.id || c.textContent).join('|') === 'Q|sao-speed-button|sao-timer-button|sao-button|V|L',
+      [...host.children].map(c => c.id || c.textContent).join('|'));
+    ok('按钮继承原生 scoped 属性', ['sao-speed-button', 'sao-timer-button', 'sao-button'].every(id => document.getElementById(id).hasAttribute('data-v-abc')));
+
+    /* ── 音频输出 ── */
+    ok('启动时跟随系统', A.ctx.sinkId === '' && S().output.pref === null);
+    ok('识别设备类型', JSON.stringify(S().output.devices.map(d => d.kind)) === '["builtin","bluetooth","display"]');
+    $('#sao-button').click(); await sleep(100);
+    ok('输出菜单列出 跟随系统 + 3 个设备', [...document.querySelectorAll('#sao-output-menu .sao-item .sao-name')].map(n => n.textContent).join('/') === '跟随系统/内建扬声器/蓝牙音箱/外接显示器');
+    $('#sao-output-menu .sao-item[data-key="bt"]').click(); await sleep(400);
+    ok('点选蓝牙音箱 → 路由到 bt', A.ctx.sinkId === 'bt', A.ctx.sinkId);
+    ok('输出菜单选完自动关闭', $('#sao-output-menu').classList.contains('sao-hidden'));
+    ok('输出按钮高亮', $('#sao-button').classList.contains('active'));
+    __sodaPlus.setSetting('autoPause', false);
+    __setDevs([__devs[0], SPK, HDMI]); await sleep(700);
+    ok('蓝牙音箱断开（未播放）→ 退回系统默认', A.ctx.sinkId === '' && S().output.prefAvailable === false);
+    ok('断开提示', toasted('「蓝牙音箱」未连接，暂时使用系统输出（内建扬声器）'), C.toasts);
+    __setDevs([__devs[0], SPK, __dev('bt-new', '蓝牙音箱 (Bluetooth)'), HDMI]); await sleep(700);
+    ok('重连（新 deviceId）→ 自动切回', A.ctx.sinkId === 'bt-new');
+    ok('切回提示', toasted('已切回「蓝牙音箱」'));
     const a = document.createElement('audio'); await a.play(); await sleep(100);
     ok('未接入 WebAudio 的媒体元素也跟着走', a.sinkId === 'bt-new', a.sinkId);
-    const v = document.createElement('video'); ctx.createMediaElementSource(v); await v.play(); await sleep(100);
-    ok('接入 WebAudio 的元素不单独设置', v.sinkId === '', v.sinkId);
-    const host = document.querySelector('.actions-right'); const clone = host.cloneNode(true); clone.querySelector('#sao-button')?.remove(); host.replaceWith(clone); await sleep(150);
-    ok('Vue 重渲染后按钮自动放回', !!document.querySelector('.actions-right #sao-button'));
-    document.getElementById('sao-button').click(); await sleep(150);
-    document.querySelector('.sao-item[data-key=""]').click(); await sleep(400);
-    ok('选回「跟随系统」', ctx.sinkId === '' && S().pref === null && localStorage.getItem('sodaAudioOutput.v1') === null && !document.getElementById('sao-button').classList.contains('active'));
+    const v = document.createElement('video'); A.ctx.createMediaElementSource(v); await v.play(); await sleep(100);
+    ok('接入 WebAudio 的元素不单独设置', v.sinkId === '');
+    const clone = host.cloneNode(true); clone.querySelectorAll('.sao-btn').forEach(b => b.remove()); host.replaceWith(clone); await sleep(100);
+    ok('Vue 重渲染后三个按钮自动放回', !!$('.actions-right #sao-button') && !!$('.actions-right #sao-timer-button') && !!$('.actions-right #sao-speed-button'));
+    await __sodaPlus.select(null); await sleep(200);
+    ok('选回「跟随系统」', A.ctx.sinkId === '' && S().output.pref === null);
+    __sodaPlus.setSetting('autoPause', true);
+
+    /* ── 淡入淡出 ── */
+    await P.resume(); await sleep(80);
+    ok('开始播放', A.engine.isPlaying && !A.engine.player.paused);
+    __param.length = 0;
+    await P.suspend();
+    ok('暂停：状态和界面立即更新', A.state.value.isPlaying === false);
+    ok('暂停：先渐弱，元素延后暂停', A.engine.player.paused === false && __param.some(([m, x]) => m === 'linearRampToValueAtTime' && x === 0), __param);
+    await waitFor(() => A.engine.player.paused);
+    ok('渐弱结束（按音频时钟）后真正暂停，总音量复原', A.engine.player.paused === true && masterLast() === 1, __param);
+    __param.length = 0;
+    await P.resume(); await sleep(80);
+    ok('继续：从 0 渐强到 1（起点必须是 0）', rampStart('linearRampToValueAtTime', 1) === 0, __param);
+    await P.suspend(); await sleep(60); await P.resume(); await sleep(400);
+    ok('渐弱途中又继续，不会被暂停', A.engine.player.paused === false && A.engine.isPlaying);
+    __sodaPlus.setSetting('fade', false);
+    await P.suspend();
+    ok('关闭淡入淡出后立即暂停', A.engine.player.paused === true);
+    __sodaPlus.setSetting('fade', true);
+
+    /* ── 定时关闭 ── */
+    $('#sao-timer-button').click(); await sleep(80);
+    ok('定时菜单的选项', [...document.querySelectorAll('#sao-timer-menu [data-key]')].map(e => e.dataset.key).join(',') === 'off,track,custom,opt:timerFinishSong,opt:timerFade,alarm',
+      [...document.querySelectorAll('#sao-timer-menu [data-key]')].map(e => e.dataset.key).join(','));
+    ok('预设时长胶囊', [...document.querySelectorAll('#sao-timer-menu .sao-chip')].map(e => e.textContent).join(',') === '15,30,45,60,90');
+    $('#sao-timer-menu .sao-chip[data-act="m15"]').click(); await sleep(80);
+    ok('开启 15 分钟定时：按钮高亮并显示剩余分钟', S().timer.mode === 'time' && $('#sao-timer-button .sao-badge')?.textContent === '15' && $('#sao-timer-button').classList.contains('active'));
+    ok('开启提示', /^将在 15 分钟后（\d\d:\d\d）停止播放$/.test(lastToast()), lastToast());
+    $('#sao-timer-button').click(); await sleep(80);
+    ok('菜单显示剩余时间', /还剩 15 分钟/.test($('#sao-timer-menu').textContent));
+    ok('当前时长的胶囊高亮', $('#sao-timer-menu .sao-chip.sao-on')?.textContent === '15');
+    $('#sao-timer-menu [data-key="cancel"]').click(); await sleep(80);
+    ok('关闭定时', S().timer.mode === null && !$('#sao-timer-button .sao-badge') && lastToast() === '已关闭定时');
+    $('#sao-timer-button').click(); await sleep(60);
+    $('#sao-timer-menu button[data-act="inc"]').click(); await sleep(60);
+    ok('自定义 +5 分钟', /125 分钟/.test($('#sao-timer-menu .sao-val').textContent), $('#sao-timer-menu .sao-val').textContent);
+    $('#sao-timer-menu button[data-act="dec"]').click(); await sleep(60);
+    $('#sao-timer-menu [data-key="opt:timerFade"]').click(); await sleep(60);
+    ok('菜单里切换「结束前渐弱」', __sodaPlus.settings.timerFade === false);
+    $('#sao-timer-menu [data-key="opt:timerFade"]').click(); await sleep(60);
+    document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await sleep(60);
+    ok('点外面关闭定时菜单', $('#sao-timer-menu').classList.contains('sao-hidden'));
+
+    await P.resume(); await sleep(60);
+    __param.length = 0; C.suspend = 0;
+    __sodaPlus.timer.startSeconds(2); await sleep(500);
+    ok('最后 30 秒：开始渐弱', S().timer.fading === true && __param.some(([m]) => m === 'exponentialRampToValueAtTime'), __param);
+    await sleep(2200);
+    ok('到点自动暂停', C.suspend >= 1 && A.state.value.isPlaying === false && S().timer.mode === null);
+    ok('到点提示', toasted('定时关闭：已暂停播放'), C.toasts);
+    await sleep(1200);
+    ok('暂停后总音量复原', masterLast() === 1, __param.slice(-3));
+
+    await P.resume(); A.state.value.durationSeconds = 100; A.state.value.progressSeconds = 50; C.suspend = 0;
+    __sodaPlus.timer.afterTrack(); await sleep(500);
+    ok('播完当前歌曲：中途不停', C.suspend === 0 && S().timer.mode === 'track');
+    A.state.value.progressSeconds = 99.6; await sleep(500);
+    ok('播完当前歌曲：结尾前暂停', C.suspend === 1 && S().timer.mode === null);
+
+    await P.resume(); A.state.value.progressSeconds = 10; C.suspend = 0;
+    __sodaPlus.setSetting('timerFinishSong', true);
+    __sodaPlus.timer.startSeconds(1); await sleep(1500);
+    ok('到点后播完当前歌曲再停：到点时先不停', C.suspend === 0 && S().timer.mode === 'track');
+    A.state.value.progressSeconds = 99.7; await sleep(500);
+    ok('到点后播完当前歌曲再停：歌曲结尾暂停', C.suspend === 1);
+    __sodaPlus.setSetting('timerFinishSong', false);
+
+    /* ── 输出设备断开自动暂停 ── */
+    __setDevs(D('蓝牙耳机 (Bluetooth)', SPK, HP, HDMI)); await sleep(700);
+    ok('跟随系统时识别当前设备', S().output.effective === '蓝牙耳机', S().output.effective);
+    await P.resume(); await sleep(600); C.suspend = 0; __param.length = 0;
+    __setDevs(D('内建扬声器 (Built-in)', SPK, HDMI)); await sleep(800);
+    ok('蓝牙耳机断开 → 自动暂停', C.suspend === 1 && A.state.value.isPlaying === false);
+    ok('断开时先静音，淡出不会从 1 重新开始（不漏音）', __param[0] && __param[0][0] === 'setValueAtTime' && __param[0][1] === 0 && rampStart('linearRampToValueAtTime', 0) === 0, __param.slice(0, 4));
+    ok('断开暂停提示', toasted('「蓝牙耳机」已断开，已暂停播放'), C.toasts);
+    __setDevs(D('蓝牙耳机 (Bluetooth)', SPK, HP, HDMI)); await sleep(700);
+    await P.resume(); await sleep(60); C.suspend = 0;
+    __setDevs(D('内建扬声器 (Built-in)', SPK, HP, HDMI)); await sleep(800);
+    ok('只是切换系统输出（耳机还在）→ 不暂停', C.suspend === 0 && A.state.value.isPlaying);
+    __sodaPlus.setSetting('autoPause', false);
+    __setDevs(D('蓝牙耳机 (Bluetooth)', SPK, HP, HDMI)); await sleep(700);
+    __setDevs(D('内建扬声器 (Built-in)', SPK, HDMI)); await sleep(800);
+    ok('关闭自动暂停后，断开也不暂停', C.suspend === 0 && A.state.value.isPlaying);
+    __sodaPlus.setSetting('autoPause', true);
+    await P.suspend(); await sleep(300);
+
+    /* ── 按输出设备记住音量 ── */
+    __setDevs(D('内建扬声器 (Built-in)', SPK, HP, HDMI)); await sleep(700);
+    A.state.value.volume = 0.5; await sleep(2300);
+    __setDevs(D('蓝牙耳机 (Bluetooth)', SPK, HP, HDMI)); await sleep(700);
+    A.state.value.volume = 0.2; await sleep(2300);
+    C.setVolume = []; C.toasts = [];
+    __setDevs(D('内建扬声器 (Built-in)', SPK, HP, HDMI)); await sleep(700);
+    ok('切回扬声器 → 恢复扬声器的音量 50%', C.setVolume[0] === 0.5 && toasted('已切换到「内建扬声器」· 音量 50%'), [C.setVolume, C.toasts]);
+    __setDevs(D('蓝牙耳机 (Bluetooth)', SPK, HP, HDMI)); await sleep(700);
+    ok('切到耳机 → 恢复耳机的音量 20%', C.setVolume[1] === 0.2 && toasted('已切换到「蓝牙耳机」· 音量 20%'), [C.setVolume, C.toasts]);
+    __sodaPlus.setSetting('perDeviceVolume', false); C.setVolume = [];
+    __setDevs(D('内建扬声器 (Built-in)', SPK, HP, HDMI)); await sleep(700);
+    ok('关闭后切换设备不改音量', C.setVolume.length === 0);
+    __sodaPlus.setSetting('perDeviceVolume', true);
+
+    /* ── 每个输出设备分别设置均衡器 ── */
+    __sodaPlus.setSetting('eqPerDevice', true);
+    __setDevs(D('蓝牙耳机 (Bluetooth)', SPK, HP, HDMI)); await sleep(700);
+    __sodaPlus.setSetting('eqEnabled', true); __sodaPlus.setSetting('eqPreset', 'bass');
+    __setDevs(D('内建扬声器 (Built-in)', SPK, HP, HDMI)); await sleep(700);
+    __sodaPlus.setSetting('eqPreset', 'rock'); C.toasts = [];
+    __setDevs(D('蓝牙耳机 (Bluetooth)', SPK, HP, HDMI)); await sleep(700);
+    ok('切到耳机 → 恢复耳机的均衡器（低音增强）', __sodaPlus.settings.eqPreset === 'bass' && C.toasts.some(t => /^已切换到「蓝牙耳机」.*均衡器 低音增强$/.test(t)), [__sodaPlus.settings.eqPreset, C.toasts]);
+    ok('均衡器真的跟着换了', __sodaPlus.eq.graph(A.ctx).filters[0].gain.value > 4 || __param.some(([m, v]) => m === 'setTargetAtTime' && v === 5.5));
+    __setDevs(D('内建扬声器 (Built-in)', SPK, HP, HDMI)); await sleep(700);
+    ok('切回扬声器 → 恢复扬声器的均衡器（摇滚）', __sodaPlus.settings.eqPreset === 'rock', __sodaPlus.settings.eqPreset);
+    ok('按设备的均衡器写入本地存储', JSON.parse(localStorage.getItem('sodaPlus.deviceEq.v1'))['蓝牙耳机 (Bluetooth)'].eqPreset === 'bass');
+    __sodaPlus.setSetting('eqPerDevice', false);
+    __sodaPlus.setSetting('eqPreset', 'flat'); __sodaPlus.setSetting('eqEnabled', false);
+
+    /* ── 方向键快退 / 快进 ── */
+    A.state.value.durationSeconds = 100; A.state.value.progressSeconds = 50; C.seek = [];
+    const key = (k, o = {}, target = window) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
+    key('ArrowRight');
+    ok('→ 快进 10 秒', C.seek.at(-1) === 60, C.seek);
+    key('ArrowLeft', { shiftKey: true });
+    ok('⇧← 后退 30 秒', C.seek.at(-1) === 30, C.seek);
+    key('ArrowRight', { metaKey: true });
+    ok('⌘→ 留给汽水音乐（下一首），不处理', C.seek.length === 2);
+    const inp = document.createElement('input'); document.body.appendChild(inp); inp.focus();
+    key('ArrowRight', {}, inp); inp.remove();
+    ok('输入框里不处理', C.seek.length === 2);
+    __sodaPlus.setSetting('keySeek', false); key('ArrowRight'); __sodaPlus.setSetting('keySeek', true);
+    ok('关闭后不处理', C.seek.length === 2);
+
+    /* ── 设置页 ── */
+    const page = document.createElement('div');
+    page.innerHTML = `<div class="setting" data-v-set><div class="content" data-v-set>
+      <div class="nav" data-v-set><div class="nav-item active" data-v-set>播放相关</div></div>
+      <div class="menu" data-v-set><div class="menu-item" data-v-set><span class="title" data-v-set>播放相关</span>
+        <div class="card" data-v-card data-v-set><div class="setting-menu-item" data-v-row><div class="left" data-v-row><span class="title" data-v-row>在线播放音质</span><span class="tip" data-v-row>说明</span></div>
+        <div class="right" data-v-row><div class="switch switch-on" data-v-sw data-v-other><div class="node node-on" data-v-sw></div></div></div></div></div>
+      </div></div></div></div>`;
+    document.body.appendChild(page); await sleep(150);
+    const sec = $('#sao-settings');
+    ok('设置页加入「汽水增强」一节（在最后）', !!sec && sec.parentElement.lastElementChild === sec && sec.querySelector('.title').textContent === '汽水增强');
+    ok('开关数量', sec && sec.querySelectorAll('.switch').length === 20, sec && sec.querySelectorAll('.switch').length);
+    ok('设置页分组卡片 + 各个入口', sec && sec.querySelectorAll('.card').length === 8 && ['均衡器', '查看听歌统计', '听歌报告', '音乐闹钟', '诊断信息', '音量平衡', 'AirPlay 用设备音量'].every(t => sec.textContent.includes(t)), sec && sec.querySelectorAll('.card').length);
+    ok('复用原生组件的 scoped 属性', sec && sec.hasAttribute('data-v-set') && sec.querySelector('.card').hasAttribute('data-v-card') && sec.querySelector('.setting-menu-item').hasAttribute('data-v-row') && sec.querySelector('.switch').hasAttribute('data-v-sw') && !sec.querySelector('.switch').hasAttribute('data-v-other'));
+    const swKeySeek = [...sec.querySelectorAll('.setting-menu-item')].find(r => r.textContent.includes('方向键')).querySelector('.switch');
+    ok('开关显示当前状态', swKeySeek.classList.contains('switch-on'));
+    swKeySeek.click();
+    ok('点击开关修改设置', __sodaPlus.settings.keySeek === false && !swKeySeek.classList.contains('switch-on'));
+    swKeySeek.click();
+    ok('左侧导航加入「汽水增强」', !!$('#sao-settings-nav') && $('.setting .nav').lastElementChild.id === 'sao-settings-nav');
+    [...sec.querySelectorAll('.setting-menu-item')].find(r => r.textContent.includes('非官方开源项目')).click(); await sleep(50);
+    ok('关于一行打开项目主页', C.urls[0] === 'https://github.com/Kuma1338/qishui-music-audio-output', C.urls);
+    const swTimerBtn = [...sec.querySelectorAll('.setting-menu-item')].find(r => r.textContent.includes('「定时关闭」按钮')).querySelector('.switch');
+    swTimerBtn.click(); await sleep(80);
+    ok('关闭「定时关闭」按钮 → 从播放栏移除', !$('#sao-timer-button') || !$('#sao-timer-button').isConnected);
+    swTimerBtn.click(); await sleep(80);
+    ok('再打开 → 回到原位', [...$('.actions-right').children].map(c => c.id || c.textContent).join('|') === 'Q|sao-speed-button|sao-timer-button|sao-button|V|L');
+
+    /* ── 诊断信息 / 检查更新 ── */
+    const diag = __sodaPlus.diag.text();
+    ok('诊断信息：版本和接入状态', /汽水增强 v2\.2\.0/.test(diag) && /播放服务：已接入/.test(diag) && /音量节点 ✓/.test(diag) && /响度计 ✓/.test(diag), diag);
+    ok('诊断信息不含页面地址等隐私', !/global_config|computerName|file:\/\//.test(diag));
+    [...$('#sao-settings').querySelectorAll('.setting-menu-item')].find(r => r.textContent.includes('诊断信息')).click(); await sleep(80);
+    ok('设置页打开诊断信息', !!$('#sao-diag .sao-diag') && /汽水增强 v2\.2\.0/.test($('#sao-diag .sao-diag').textContent));
+    $('#sao-diag .sao-x').click(); await sleep(30);
+    window.__fetchImpl = async () => ({ ok: true, json: async () => ({ version: '9.0.0', url: 'https://github.com/Kuma1338/qishui-music-audio-output/releases/latest' }) });
+    C.toasts = []; __fetchCalls.length = 0;
+    await __sodaPlus.update.check(true); await sleep(80);
+    const fc = __fetchCalls.at(-1);
+    ok('检查更新：只读 GitHub 上的 version.json，不带凭据和来源', __fetchCalls.length === 1 && fc.url === 'https://raw.githubusercontent.com/Kuma1338/qishui-music-audio-output/main/version.json' && fc.opts.credentials === 'omit' && fc.opts.referrerPolicy === 'no-referrer', __fetchCalls);
+    ok('发现新版本：提示一次', C.toasts.includes('汽水增强有新版本 v9.0.0，可以在「设置 → 汽水增强」里查看'), C.toasts);
+    ok('设置页「关于」显示新版本', /v2\.2\.0 → v9\.0\.0/.test($('#sao-settings').textContent));
+    C.toasts = []; await __sodaPlus.update.check(true); await sleep(50);
+    ok('同一个新版本不重复提示', !C.toasts.some(t => /新版本/.test(t)), C.toasts);
+    __fetchCalls.length = 0;
+    window.__fetchImpl = async url => (/raw\.githubusercontent/.test(url) ? { ok: false, status: 404, json: async () => ({}) } : { ok: true, json: async () => ({ tag_name: 'v9.1.0', html_url: 'https://evil.example/x' }) });
+    await __sodaPlus.update.check(true);
+    ok('version.json 读不到时改查发布接口；只打开 github.com 的链接', __fetchCalls.length === 2 && /api\.github\.com/.test(__fetchCalls[1].url) && __sodaPlus.update.state().latest === '9.1.0' && __sodaPlus.update.state().url === 'https://github.com/Kuma1338/qishui-music-audio-output/releases/latest', [__fetchCalls.map(c => c.url), __sodaPlus.update.state()]);
+    window.__fetchImpl = async () => ({ ok: false, status: 403, json: async () => ({}) });
+    C.toasts = [];
+    await __sodaPlus.update.check(true);
+    ok('检查失败只记录，不打扰', /HTTP 403/.test(__sodaPlus.update.state().error) && !C.toasts.some(t => /新版本/.test(t)));
+    window.__fetchImpl = null;
+
+    /* ── 跳到副歌 ── */
+    A.play('t1', '副歌测试', '测试歌手', 200, 60000);
+    await sleep(700);
+    const mk = $('.bottom-player .progress #sao-chorus');
+    ok('进度条出现副歌标记', !!mk && parseFloat(mk.style.left) === 30, mk && mk.style.left);
+    C.seek = [];
+    mk.click(); await sleep(50);
+    ok('点击标记跳到副歌', C.seek.at(-1) === 60, C.seek);
+    A.state.value.progressSeconds = 10;
+    key('j');
+    ok('J 键跳到副歌', C.seek.at(-1) === 60 && C.seek.length === 2, C.seek);
+    A.play('t2', '没有副歌', '测试歌手', 200, 0); C.toasts = [];
+    await sleep(700);
+    ok('没有副歌信息时不显示标记', !$('#sao-chorus') || !$('#sao-chorus').isConnected);
+    key('j'); await sleep(50);
+    ok('没有副歌时 J 键给出提示', C.toasts.includes('这首歌没有副歌信息'), C.toasts);
+    __sodaPlus.setSetting('chorusAutoplay', true);
+    await P.resume(); C.seek = [];
+    A.play('t3', '自动副歌', '测试歌手', 180, 45000);
+    await sleep(1200);
+    ok('从副歌开始播放：新歌自动跳到副歌', C.seek[0] === 45, C.seek);
+    A.state.value.progressSeconds = 50; C.seek = [];
+    await sleep(1200);
+    ok('只在开头跳一次，不反复跳', C.seek.length === 0, C.seek);
+    __sodaPlus.setSetting('chorusAutoplay', false);
+    __sodaPlus.setSetting('chorusMarker', false); await sleep(700);
+    ok('关闭副歌标记后移除', !$('#sao-chorus') || !$('#sao-chorus').isConnected);
+    __sodaPlus.setSetting('chorusMarker', true);
+    await P.suspend(); await sleep(300);
+
+    /* ── 播放速度 / A-B 循环 ── */
+    A.play('ab1', '循环测试', '测试歌手', 200, 0); await sleep(600);
+    $('#sao-speed-button').click(); await sleep(80);
+    ok('播放速度菜单：速度选项', [...document.querySelectorAll('#sao-speed-menu .sao-chip')].map(b => b.getAttribute('aria-label')).join(',') === '0.5×,0.75×,1×,1.25×,1.5×,2×' && /倍$/.test($('#sao-speed-menu .sao-chips').textContent));
+    $('#sao-speed-menu .sao-chip[data-act="r1.5"]').click(); await sleep(50);
+    ok('选 1.5× → 设到播放元素上（保持音调）', A.engine.player.playbackRate === 1.5 && A.engine.player.defaultPlaybackRate === 1.5 && A.engine.player.preservesPitch === true);
+    ok('按钮显示倍速角标', $('#sao-speed-button .sao-badge')?.textContent === '1.5' && $('#sao-speed-button').classList.contains('active'));
+    $('#sao-speed-menu [data-key="opt:speedKeepPitch"]').click(); await sleep(30);
+    ok('关掉「保持音调」', A.engine.player.preservesPitch === false && __sodaPlus.settings.speedKeepPitch === false);
+    $('#sao-speed-menu [data-key="opt:speedKeepPitch"]').click(); await sleep(30);
+    const el2 = A.engine.initPlayer(); await sleep(20);
+    ok('汽水音乐换了播放元素（切歌）后速度保持', el2.playbackRate === 1.5 && el2.preservesPitch === true);
+    document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await sleep(50);
+    key(']'); await sleep(30);
+    ok('] 调快一档 → 2×', __sodaPlus.play.rate() === 2 && A.engine.player.playbackRate === 2 && lastToast() === '播放速度 2×', lastToast());
+    // 变速时听歌统计按真实时间算
+    await __sodaPlus.stats.clear();
+    await P.resume(); A.play('sp1', '倍速歌', '歌手丙', 300, 0); await sleep(600);
+    for (let i = 0; i < 10; i++) { A.state.value.progressSeconds += 1; await sleep(500); }
+    const stSp = await __sodaPlus.stats.load('today');
+    ok('2× 播放 10 秒进度 → 只算 5 秒收听时长', stSp.ms >= 4000 && stSp.ms <= 6000, stSp.ms);
+    await __sodaPlus.stats.clear();
+    key('['); key('['); key('[');
+    ok('[ 调慢 → 回到 1×', __sodaPlus.play.rate() === 1 && !$('#sao-speed-button .sao-badge'), __sodaPlus.play.rate());
+    A.play('ab1', '循环测试', '测试歌手', 200, 0); await sleep(600);
+    A.state.value.progressSeconds = 30; C.seek = [];
+    key('l'); await sleep(30);
+    ok('L 设置 A 点', __sodaPlus.play.state().a === 30 && /A 点 0:30/.test(lastToast()) && $('#sao-speed-button .sao-badge')?.textContent === 'A', [__sodaPlus.play.state(), lastToast()]);
+    await sleep(600);
+    ok('进度条上标出 A 点', !!$('.bottom-player .progress #sao-ab.sao-ab-open'));
+    A.state.value.progressSeconds = 40;
+    key('l'); await sleep(30);
+    ok('再按 L 设置 B 点并开始循环', __sodaPlus.play.state().b === 40 && lastToast() === '开始循环 0:30 – 0:40', [__sodaPlus.play.state(), lastToast()]);
+    await sleep(600);
+    const abEl = $('#sao-ab');
+    ok('进度条上显示循环区间', !!abEl && parseFloat(abEl.style.left) === 15 && parseFloat(abEl.style.width) === 5 && !abEl.classList.contains('sao-ab-open'), abEl && [abEl.style.left, abEl.style.width]);
+    A.state.value.progressSeconds = 40.1; await sleep(200);
+    ok('到 B 点跳回 A 点', C.seek.includes(30) && A.state.value.progressSeconds === 30, C.seek);
+    $('#sao-speed-button').click(); await sleep(80);
+    ok('菜单里显示正在循环', /正在循环 0:30 – 0:40/.test($('#sao-speed-menu').textContent));
+    $('#sao-speed-menu [data-key="clear"]').click(); await sleep(60);
+    ok('结束循环', __sodaPlus.play.state().a === null && (!$('#sao-ab') || !$('#sao-ab').isConnected) && lastToast() === '已结束 A-B 循环');
+    $('#sao-speed-menu [data-key="setA"]').click(); await sleep(30);
+    A.state.value.progressSeconds = 35;
+    $('#sao-speed-menu [data-key="setB"]').click(); await sleep(30);
+    ok('菜单里也能设置 A / B 点', __sodaPlus.play.state().a === 30 && __sodaPlus.play.state().b === 35, __sodaPlus.play.state());
+    document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await sleep(50);
+    A.play('ab2', '下一首', '测试歌手', 200, 0); await sleep(700);
+    ok('切歌自动结束循环', __sodaPlus.play.state().a === null);
+    await P.suspend(); await sleep(300);
+
+    /* ── 音乐闹钟 ── */
+    C.resume = 0; C.toasts = []; __param.length = 0;
+    const nowD = new Date(), hm = `${String(nowD.getHours()).padStart(2, '0')}:${String(nowD.getMinutes()).padStart(2, '0')}`;
+    __sodaPlus.alarm.set({ alarmOn: true, alarmTime: hm, alarmDays: [], alarmFade: 30 });
+    ok('刚设好的闹钟不会因为「这一分钟」立刻响', !__sodaPlus.alarm.due());
+    __sodaPlus.settings.alarmSetAt = Date.now() - 120000; // 假装两分钟前就设好了
+    __sodaPlus.alarm.check(); await sleep(300);
+    ok('到点：继续播放并从静音渐强', C.resume === 1 && A.state.value.isPlaying && __param.some(([m, v]) => m === 'setValueAtTime' && v === 0) && __param.some(([m, v]) => m === 'exponentialRampToValueAtTime' && v === 1), [C.resume, __param.slice(-4)]);
+    ok('闹钟提示', C.toasts.some(t => t === `音乐闹钟 ${hm}：开始播放，30 秒内逐渐变响`), C.toasts);
+    ok('只响一次的闹钟响过后自动关闭', __sodaPlus.settings.alarmOn === false);
+    await P.suspend(); await sleep(300);
+    ok('闹钟渐强途中暂停：正常淡出，总音量复原', masterLast() === 1 && __sodaPlus.alarm.state().ramping === false, __param.slice(-3));
+    __sodaPlus.alarm.set({ alarmOn: true }); __sodaPlus.settings.alarmSetAt = Date.now() - 120000; C.resume = 0;
+    __sodaPlus.alarm.check(); await sleep(100);
+    ok('同一次闹钟不会重复响', C.resume === 0);
+    await P.resume(); await sleep(50); C.resume = 0; C.toasts = [];
+    const d2 = new Date(Date.now() + 60000);
+    __sodaPlus.alarm.set({ alarmOn: true, alarmTime: `${String(d2.getHours()).padStart(2, '0')}:${String(d2.getMinutes()).padStart(2, '0')}`, alarmDays: [0, 1, 2, 3, 4, 5, 6] });
+    __sodaPlus.settings.alarmSetAt = Date.now() - 600000;
+    ok('每天的闹钟：下次就在一分钟后', Math.abs(__sodaPlus.alarm.next().getTime() - Math.floor(d2.getTime() / 60000) * 60000) < 1000);
+    await P.suspend(); await sleep(300);
+    __sodaPlus.alarm.set({ alarmOn: true, alarmTime: '07:30', alarmDays: [1, 2, 3, 4, 5] });
+    const nx = __sodaPlus.alarm.next();
+    ok('工作日闹钟：下次在工作日 07:30', !!nx && nx.getDay() >= 1 && nx.getDay() <= 5 && nx.getHours() === 7 && nx.getMinutes() === 30, String(nx));
+    $('#sao-timer-button').click(); await sleep(80);
+    ok('定时菜单里显示闹钟', /音乐闹钟/.test($('#sao-timer-menu').textContent) && /07:30 · 工作日/.test($('#sao-timer-menu').textContent), $('#sao-timer-menu').textContent.slice(-40));
+    ok('定时按钮提示里带上闹钟', / · 闹钟 .*07:30/.test($('#sao-timer-button').getAttribute('aria-label')), $('#sao-timer-button').getAttribute('aria-label'));
+    $('#sao-timer-menu [data-key="alarm"]').click(); await sleep(80);
+    ok('打开闹钟设置', !!$('#sao-alarm') && $('#sao-alarm .sao-time').value === '07:30' && $('#sao-alarm [data-quick="work"]').classList.contains('sao-on') && $('#sao-alarm [data-fade="30"]').classList.contains('sao-on'));
+    $('#sao-alarm [data-quick="weekend"]').click(); await sleep(30);
+    ok('改成周末', JSON.stringify(__sodaPlus.settings.alarmDays) === '[0,6]' && $('#sao-alarm [data-day="6"]').classList.contains('sao-on') && !$('#sao-alarm [data-day="1"]').classList.contains('sao-on'));
+    $('#sao-alarm [data-day="3"]').click(); await sleep(30);
+    ok('单独加上周三', JSON.stringify(__sodaPlus.settings.alarmDays) === '[0,3,6]' && /每周三、六、日/.test($('#sao-alarm .sao-note').textContent), $('#sao-alarm .sao-note').textContent);
+    $('#sao-alarm .sao-x').click(); await sleep(30);
+    __sodaPlus.alarm.set({ alarmOn: false });
+
+    /* ── 均衡器 ── */
+    const g = __sodaPlus.eq.graph(A.ctx);
+    ok('音频链：10 段均衡器', g && g.filters.length === 10 && g.filters[0].type === 'lowshelf' && g.filters[9].type === 'highshelf' && g.filters[4].type === 'peaking');
+    __param.length = 0;
+    __sodaPlus.setSetting('eqPreset', 'bass'); __sodaPlus.setSetting('eqEnabled', true); await sleep(50);
+    const targets = __param.filter(([m]) => m === 'setTargetAtTime').map(([, v]) => v);
+    ok('开启「低音增强」：各频段增益', JSON.stringify(__sodaPlus.eq.gains()) === JSON.stringify([5.5, 4.5, 3.5, 2.5, 1.5, 0, 0, 0, 0, 0]) && targets.includes(5.5) && targets.includes(4.5), targets);
+    const peak = __sodaPlus.eq.peakDb(A.ctx);
+    ok('自动前级按整条曲线的峰值防破音（叠加后 > 单段最大 5.5 dB）', peak > 5.5 && peak < 12 && targets.some(v => Math.abs(v - Math.pow(10, -peak / 20)) < 0.001), [peak, targets]);
+    __sodaPlus.setSetting('nightMode', true);
+    ok('夜间模式接入压缩器', __sodaPlus.eq.graph(A.ctx).night === true);
+    __sodaPlus.setSetting('nightMode', false);
+    ok('关闭夜间模式', __sodaPlus.eq.graph(A.ctx).night === false);
+    __sodaPlus.eq.open(); await sleep(80);
+    ok('打开均衡器面板', !!$('#sao-eq .sao-dialog') && document.querySelectorAll('#sao-eq .sao-band').length === 10);
+    ok('预设列表', [...document.querySelectorAll('#sao-eq [data-preset]')].map(b => b.textContent).slice(0, 4).join(',') === '平直,流行,摇滚,古典');
+    $('#sao-eq [data-preset="rock"]').click(); await sleep(50);
+    ok('点选「摇滚」预设', __sodaPlus.settings.eqPreset === 'rock' && $('#sao-eq [data-preset="rock"]').classList.contains('sao-on'));
+    const band0 = document.querySelectorAll('#sao-eq .sao-band-track')[0];
+    band0.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })); await sleep(50);
+    ok('拖动 / 键盘调节频段 → 变成自定义', __sodaPlus.settings.eqPreset === 'custom' && __sodaPlus.settings.eqCustom[0] === 5.5 && document.querySelectorAll('#sao-eq .sao-band-val')[0].textContent === '+5.5', __sodaPlus.settings.eqCustom);
+    ok('自定义在重启后保留（已写入设置）', JSON.parse(localStorage.getItem('sodaPlus.settings.v1')).eqCustom[0] === 5.5);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(50);
+    ok('Esc 关闭均衡器面板', !$('#sao-eq'));
+    $('#sao-button').click(); await sleep(80);
+    ok('输出菜单里显示均衡器状态', /均衡器\s*自定义/.test($('#sao-output-menu').textContent), $('#sao-output-menu').textContent.slice(-40));
+    $('#sao-output-menu [data-key="__eq__"]').click(); await sleep(80);
+    ok('从输出菜单打开均衡器', !!$('#sao-eq') && $('#sao-output-menu').classList.contains('sao-hidden'));
+    $('#sao-eq .sao-x').click(); await sleep(50);
+
+    /* ── 听歌统计 ── */
+    await __sodaPlus.stats.clear();
+    ok('侧边栏「我的音乐」里出现「听歌统计」', !!$('.sidebar .menu.my #sao-stats-entry') && $('#sao-stats-entry').hasAttribute('data-v-sb') && $('#sao-stats-entry .label').textContent === '听歌统计');
+    await P.resume();
+    A.play('s1', '长歌', '歌手甲', 200, 0);
+    await sleep(600);
+    for (let i = 0; i < 10; i++) { A.state.value.progressSeconds += 1; await sleep(500); }
+    A.state.value.progressSeconds += 60; await sleep(600);   // 拖动进度条：不计入
+    await P.suspend(); A.state.value.progressSeconds += 1; await sleep(600);
+    let st1 = await __sodaPlus.stats.load('today');
+    ok('按播放进度计时（拖动、暂停不计）', st1.ms >= 9000 && st1.ms <= 11000, st1.ms);
+    ok('没听够一半不算一次播放', st1.plays === 0, st1.plays);
+    await P.resume();
+    A.play('s2', '短歌', '歌手乙', 20, 0);
+    await sleep(600);
+    for (let i = 0; i < 10; i++) { A.state.value.progressSeconds += 2; await sleep(500); }
+    st1 = await __sodaPlus.stats.load('today');
+    ok('听够一定时长算一次播放', st1.plays === 1 && st1.topSongs[0].name === '短歌' && st1.topSongs[0].plays === 1, st1.topSongs);
+    ok('歌曲、歌手数量', st1.songCount === 2 && st1.artistCount === 2, [st1.songCount, st1.artistCount]);
+    ok('封面地址', /^https:\/\/example\.invalid\/img\/cover\/s2~tplv-test-crop-center:120:120\.jpg$/.test(st1.topSongs[0].cover), st1.topSongs[0].cover);
+    ok('今天的 24 小时分布', st1.series.length === 24 && st1.series[new Date().getHours()].value > 0);
+    const st7 = await __sodaPlus.stats.load('7d');
+    ok('近 7 天每日序列', st7.series.length === 7 && st7.series[6].value === st1.ms);
+    await P.suspend();
+    $('#sao-stats-entry').click(); await sleep(400);
+    const panel = $('#sao-stats');
+    ok('打开统计面板', !!panel && /收听时长/.test(panel.textContent) && /最常听的歌曲/.test(panel.textContent) && /短歌/.test(panel.textContent), panel && panel.textContent.slice(0, 80));
+    ok('柱状图：单系列、可聚焦、峰值标注', panel.querySelectorAll('.sao-col[tabindex="0"]').length >= 7 && panel.querySelectorAll('.sao-peak').length >= 1);
+    ok('每周听歌时段热力图：7 × 24 格、可聚焦、5 档图例', panel.querySelectorAll('.sao-heat .sao-hc[tabindex="0"]').length === 168 && panel.querySelectorAll('.sao-legend i').length === 5);
+    const wNow = (new Date().getDay() + 6) % 7, hNow = new Date().getHours();
+    const lit = panel.querySelectorAll('.sao-heat .sao-hc')[wNow * 24 + hNow];
+    ok('热力图：今天这个时段有颜色', !!lit && !!lit.style.background, lit && lit.outerHTML);
+    lit.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); await sleep(50);
+    ok('悬停热力图格子显示星期、时段和分钟', /^周.\s\d+ 点 · \d+ 分钟$/.test(document.querySelector('.sao-tip:not(.sao-hidden)')?.textContent || ''), document.querySelector('.sao-tip')?.textContent);
+    panel.querySelector('[data-act="report"]').click(); await sleep(700);
+    const rimg = $('#sao-report .sao-report-img');
+    ok('听歌报告：本月生成图片', !!rimg && rimg.src.startsWith('data:image/png') && rimg.naturalWidth === 1080, rimg && rimg.naturalWidth);
+    const rdata = await __sodaPlus.stats.load('month');
+    ok('报告数据：本月时长、最常听歌的时段、连续天数（每天满 1 分钟才算）', rdata.ms >= 25000 && rdata.peakHour === hNow && rdata.daysListened === 0 && rdata.streak === 0, [rdata.ms, rdata.peakHour, rdata.daysListened, rdata.streak]);
+    $('#sao-report [data-period="lastYear"]').click(); await sleep(500);
+    ok('去年没有记录：显示空状态，按钮不可用', /还没有听歌记录/.test($('#sao-report').textContent) && $('#sao-report [data-act="save"]').disabled);
+    $('#sao-report .sao-x').click(); await sleep(30);
+    panel.querySelector('[data-range="all"]').click(); await sleep(400);
+    ok('切换到「全部」', panel.querySelector('[data-range="all"]').classList.contains('sao-on') && /每月收听/.test(panel.textContent));
+    panel.querySelector('[data-act="table"]').click(); await sleep(100);
+    ok('切换为表格视图', !!panel.querySelector('.sao-table'));
+    panel.querySelector('[data-act="table"]').click(); await sleep(100);
+    const col = panel.querySelector('.sao-col'); col.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); await sleep(400);
+    ok('悬停柱子显示数值提示', /分钟|小时/.test(document.querySelector('.sao-tip:not(.sao-hidden)')?.textContent || ''), document.querySelector('.sao-tip')?.textContent);
+    panel.querySelector('[data-act="close"]').click(); await sleep(50);
+    ok('关闭统计面板', !$('#sao-stats'));
+    const backup = await __sodaPlus.stats.export();
+    ok('导出数据', backup.kind === 'listening-stats' && backup.tracks.length === 2 && backup.days.length === 1);
+    await __sodaPlus.stats.clear();
+    ok('清除统计', (await __sodaPlus.stats.load('all')).ms === 0);
+    await __sodaPlus.stats.import(backup);
+    ok('导入恢复', (await __sodaPlus.stats.load('all')).songCount === 2);
+    __sodaPlus.setSetting('stats', false); await sleep(100);
+    ok('关闭统计后侧边栏入口消失', !$('#sao-stats-entry') || !$('#sao-stats-entry').isConnected);
+    __sodaPlus.setSetting('stats', true); await sleep(100);
+    ok('重新开启后入口回来', !!$('.sidebar .menu.my #sao-stats-entry'));
+
+    /* ── AirPlay（模拟助手） ── */
+    document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await sleep(50);
+    $('#sao-button').click(); await sleep(400);
+    ok('助手没运行：输出菜单只显示安装提示', !!$('#sao-output-menu [data-key="__ap_help__"]') && !$('#sao-output-menu .sao-item[data-key^="ap:"]'));
+    $('#sao-button').click(); await sleep(50);
+    FakeWS.mode = 'up'; await sleep(3200);  // 连接助手有 3 秒的重试间隔
+    $('#sao-button').click(); await sleep(400);
+    ok('助手运行：列出 AirPlay 设备', $('#sao-output-menu').textContent.includes('客厅音箱') && !!$('#sao-output-menu .sao-item[data-key="ap:ap1"]'), $('#sao-output-menu').textContent.slice(-80));
+    const ws = FakeWS.all.at(-1);
+    A.play('m1', '推流测试', '推流歌手', 200, 0); await sleep(600);
+    // 模拟汽水音乐的歌词组件（Vue 组件树里的 LyricsView，带「进度偏移」属性）
+    const lyricInst = { type: { __name: 'LyricsView' }, props: { progressOffsetSeconds: 0 }, subTree: null, isUnmounted: false };
+    const appRoot = document.createElement('div'); appRoot.id = 'app';
+    appRoot.__vue_app__ = { _container: { _vnode: { component: { type: { __name: 'Root' }, props: {}, subTree: { component: lyricInst } } } } };
+    const lyricEl = document.createElement('div'); lyricEl.className = 'lyrics-view'; lyricEl.innerHTML = '<div class="paragraph" data-paragraph-index="3">一句歌词</div>';
+    document.body.append(appRoot, lyricEl);
+    FakeWS.connectResult = { type: 'state', state: 'streaming', latency: 2.2 };
+    FakeWS.volumes = [];
+    __param.length = 0; C.toasts = [];
+    $('#sao-output-menu .sao-item[data-key="ap:ap1"]').click();
+    await waitFor(() => ws.messages.some(m => m.type === 'connect'), 2000);
+    const conn = ws.messages.find(m => m.type === 'connect');
+    ok('选择 AirPlay 设备：发送连接请求（带歌名）', conn && conn.id === 'ap1' && conn.meta.title === '推流测试' && conn.meta.artist === '推流歌手', conn);
+    ok('连接时带上设备音量（汽水音乐音量 100% → 设备 100%）', conn && conn.volume === 100, conn);
+    await waitFor(() => ws.binaries.length >= 3, 3000);
+    const chunk = ws.binaries[1];
+    const pcm = chunk ? new Int16Array(chunk) : new Int16Array(0);
+    ok('开始推流后采集节点发送 44.1kHz 立体声 16 位数据（每块 100 毫秒）', !!chunk && chunk.byteLength === 4410 * 4, chunk && chunk.byteLength);
+    ok('采集到的是播放中的声音（测试信号为满幅直流）', pcm.length > 0 && Math.abs(pcm[200] - 32767) <= 1 && Math.abs(pcm[201] - 32767) <= 1, [pcm[200], pcm[201]]);
+    ok('推流时本机输出静音', __param.some(([m, v]) => m === 'linearRampToValueAtTime' && v === 0));
+    ok('连接成功提示', C.toasts.includes('已连接 AirPlay：客厅音箱（声音约有 2 秒延迟）'), C.toasts);
+    A.gain.gain.value = 0.5; await sleep(200);
+    ok('推流中调音量 → 改设备音量（50% → 约 80%），推流保持满幅', Math.abs((FakeWS.volumes.at(-1) ?? -1) - 79.9) < 0.2 && __sodaPlus.debug.appGains()[0].real === 1, [FakeWS.volumes, __sodaPlus.debug.appGains()]);
+    ok('汽水音乐读到的仍是它自己设的音量', A.gain.gain.value === 0.5);
+    A.gain.gain.value = 0.01; await sleep(200);
+    ok('音量低于 -30 dB：设备调到最低，其余由推流补足', FakeWS.volumes.at(-1) === 0.5 && Math.abs(__sodaPlus.debug.appGains()[0].real - 0.01 / Math.pow(10, -30 / 20)) < 1e-6, [FakeWS.volumes.at(-1), __sodaPlus.debug.appGains()]);
+    A.gain.gain.value = 0.5; await sleep(700);
+    ok('推流时歌词延后（进度偏移 -2.2 秒）', lyricInst.props.progressOffsetSeconds === -2.2, lyricInst.props.progressOffsetSeconds);
+    C.seek = [];
+    lyricEl.querySelector('.paragraph').click(); await P.seekSeconds(12.2);
+    ok('点击歌词跳转：把延迟补回来', Math.abs(C.seek.at(-1) - 10) < 1e-6, C.seek);
+    await P.seekSeconds(50);
+    ok('其它跳转不受影响', C.seek.at(-1) === 50, C.seek);
+    lyricInst.props.progressOffsetSeconds = 15; await sleep(700);
+    ok('汽水音乐自己改了偏移（试听片段）：在它的值上再延后', lyricInst.props.progressOffsetSeconds === 12.8, lyricInst.props.progressOffsetSeconds);
+    lyricInst.props.progressOffsetSeconds = 0; await sleep(700);
+    ok('输出按钮高亮并提示 AirPlay', $('#sao-button').classList.contains('active') && /客厅音箱（AirPlay）/.test($('#sao-button').getAttribute('aria-label')), $('#sao-button').getAttribute('aria-label'));
+    $('#sao-button').click(); await sleep(300);
+    ok('菜单里 AirPlay 设备显示「正在播放」并打勾', /正在播放/.test($('#sao-output-menu .sao-item[data-key="ap:ap1"]').textContent) && $('#sao-output-menu .sao-item[data-key="ap:ap1"]').classList.contains('sao-on') && !$('#sao-output-menu .sao-item[data-key=""]').classList.contains('sao-on'));
+    __param.length = 0;
+    $('#sao-output-menu .sao-item[data-key="spk"]').click(); await sleep(300);
+    ok('切回本机设备：停止推流并恢复本机输出', ws.messages.some(m => m.type === 'stop') && __sodaPlus.airplay.state().active === null && __param.some(([m, v]) => m === 'linearRampToValueAtTime' && v === 1));
+    ok('停止 AirPlay 后恢复汽水音乐自己的音量', __sodaPlus.debug.appGains()[0].real === 0.5, __sodaPlus.debug.appGains());
+    ok('停止 AirPlay 后歌词偏移复原', lyricInst.props.progressOffsetSeconds === 0, lyricInst.props.progressOffsetSeconds);
+    ok('主动选了本机设备：不再记住 AirPlay 设备', localStorage.getItem('sodaPlus.airplayLast.v1') === null);
+    A.gain.gain.value = 1;
+    FakeWS.connectResult = { type: 'state', state: 'streaming' };
+    const sentBefore = ws.binaries.length; await sleep(400);
+    ok('停止后不再发送音频', ws.binaries.length === sentBefore);
+    FakeWS.connectResult = { type: 'state', state: 'error', message: '设备拒绝连接' }; C.toasts = [];
+    await __sodaPlus.airplay.start('ap1'); await sleep(300);
+    ok('连接失败：提示并改回本机输出', C.toasts.includes('AirPlay：设备拒绝连接，已改回本机输出') && __sodaPlus.airplay.state().active === null, C.toasts);
+    FakeWS.connectResult = { type: 'state', state: 'streaming' }; C.toasts = [];
+    await __sodaPlus.airplay.start('ap1'); await sleep(300);
+    ws.close(); await sleep(100);
+    ok('助手中途断开：改回本机输出', C.toasts.includes('AirPlay：AirPlay 助手已断开，已改回本机输出') && __sodaPlus.airplay.state().active === null, C.toasts);
+    FakeWS.mode = 'down';
+    await __sodaPlus.select(null); await sleep(200);
+    document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await sleep(50);
+
+    /* ── 音量平衡 ── */
+    A.src.offset.value = 0;                       // 关掉测试用的直流信号
+    const osc = A.ctx.createOscillator(); osc.frequency.value = 1000;
+    const amp = A.ctx.createGain(); amp.gain.value = 0.1;   // 双声道 1 kHz、-20 dBFS 的正弦 = -20 LUFS
+    osc.connect(amp); amp.connect(A.gain); osc.start();
+    A.gain.gain.value = 0.5;                      // 汽水音乐的音量 50%：响度计要按实际音量换算回去
+    await P.resume();
+    A.play('ld1', '响度测试', '测试歌手', 10, 0);  // 10 秒的歌：测到 6 秒就保存
+    await sleep(7600);
+    const live = __sodaPlus.loudness.info().live;
+    ok('响度计：-20 dBFS 正弦 ≈ -20 LUFS（已按汽水音乐的音量换算）', !!live && Math.abs(live.lufs + 20) < 0.5, live);
+    ok('响度计：峰值 ≈ -20 dBFS', !!live && Math.abs(live.peak + 20) < 0.5, live);
+    A.play('ld2', '另一首', '测试歌手', 200, 0); await sleep(400);
+    const lrec = __sodaPlus.loudness.map().get('ld1');
+    ok('切歌后保存这首歌的响度', !!lrec && Math.abs(lrec.l + 20) < 0.5 && lrec.s >= 6, lrec);
+    const levelNow = () => __sodaPlus.eq.graph(A.ctx).level.gain.value;
+    ok('音量平衡默认关闭：增益保持 1', Math.abs(levelNow() - 1) < 1e-6, levelNow());
+    __sodaPlus.setSetting('loudnessNorm', true);
+    A.play('ld1', '响度测试', '测试歌手', 10, 0); await sleep(300);
+    ok('再播到测过的歌：对齐到 -14 LUFS（最多 +6 dB）', Math.abs(levelNow() - Math.pow(10, 6 / 20)) < 0.02, levelNow());
+    A.play('ld3', '没测过', '测试歌手', 200, 0); await sleep(300);
+    ok('没测过的歌：先按曲库预估，只降不升', Math.abs(levelNow() - Math.pow(10, -5 / 20)) < 0.02, levelNow());
+    ok('响度的提升受峰值限制', __sodaPlus.loudness.gainFor({ l: -20, p: -3 }) === 2 && __sodaPlus.loudness.gainFor({ l: -6, p: -0.1 }) === -8 && __sodaPlus.loudness.gainFor({ l: -40, p: -30 }) === 6);
+    $('#sao-button').click(); await sleep(80);
+    ok('输出菜单里显示「音量平衡」', /音量平衡/.test($('#sao-output-menu [data-key="__eq__"]').textContent));
+    document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await sleep(30);
+    __sodaPlus.eq.open(); await sleep(80);
+    ok('均衡器面板：音量平衡开关和当前歌曲信息', !!$('#sao-eq [data-row="loud"] [role="switch"][aria-checked="true"]') && /当前歌曲/.test($('#sao-eq .sao-loud').textContent), $('#sao-eq .sao-loud')?.textContent);
+    $('#sao-eq .sao-x').click(); await sleep(30);
+    __sodaPlus.setSetting('loudnessNorm', false); await sleep(900);
+    ok('关闭音量平衡 → 增益平滑回到 1', Math.abs(levelNow() - 1) < 0.03, levelNow());
+    await P.suspend(); osc.stop(); A.src.offset.value = 1; A.gain.gain.value = 1;
+
+    /* 为第二页（模拟重启）准备数据 */
+    __sodaPlus.setSetting('perDeviceVolume', false);
     localStorage.setItem('sodaAudioOutput.v1', JSON.stringify({ id: 'stale-id', label: '外接显示器 (HDMI)', name: '外接显示器' }));
-  } catch (e) { R.push('ERROR ' + e.stack); }
+    localStorage.setItem('sodaPlus.deviceVolumes.v1', JSON.stringify({ '外接显示器 (HDMI)': 0.33 }));
+    localStorage.setItem('sodaPlus.settings.v1', JSON.stringify({ ...__sodaPlus.settings, perDeviceVolume: true, showTimerButton: false, eqEnabled: true, eqPreset: 'bass', nightMode: true, airplayRemember: true }));
+    localStorage.setItem('sodaPlus.airplayLast.v1', JSON.stringify({ id: 'ap1', name: '客厅音箱' }));
+    __sodaPlus.play.speed(1.5, true);              // 速度只在本次有效，重启后应回到 1×
+  } catch (e) { R.push('ERROR ' + (e && e.stack || e)); }
   document.getElementById('out').textContent = R.join('\n');
 })();
 </script></body></html>

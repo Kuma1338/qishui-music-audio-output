@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * 汽水音乐 · 音频输出选择 — 补丁程序（零依赖）
+ * 汽水增强 — 补丁程序（零依赖）
  *
  * 汽水音乐的网页代码来自热更新包：
  *   ~/Library/Application Support/SodaMusic/Packages/<版本>/main.asar
@@ -132,6 +132,29 @@ function writeAtomic(file, buf) {
   fs.renameSync(tmp, file);
 }
 
+// ───────────── App 本体版本 ─────────────
+// 汽水音乐只在热更新包版本「高于」App 本体时才使用热更新包；否则补丁不会生效
+function appVersion() {
+  const { execFileSync } = require('child_process');
+  const candidates = [process.env.SAO_APP_PATH, '/Applications/汽水音乐.app', path.join(os.homedir(), 'Applications/汽水音乐.app')].filter(Boolean);
+  for (const app of candidates) {
+    try {
+      return execFileSync('/usr/bin/plutil', ['-extract', 'CFBundleShortVersionString', 'raw', '-o', '-', path.join(app, 'Contents/Info.plist')], { encoding: 'utf8' }).trim();
+    } catch { /* 下一个 */ }
+  }
+  return null;
+}
+function cmpVersion(a, b) {
+  const pa = String(a).split('.').map(n => parseInt(n, 10) || 0), pb = String(b).split('.').map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
+  return 0;
+}
+function shellNote(latest) {
+  const shell = appVersion();
+  if (!shell || !latest || cmpVersion(latest, shell) > 0) return null;
+  return `汽水音乐本体已经是 ${shell}（不低于热更新包 ${latest}），它会直接使用本体里的代码，补丁暂时不生效；等它下载到下一个更新的热更新包，补丁服务会自动打上`;
+}
+
 // ───────────── 热更新包 ─────────────
 function listPackages() {
   if (!fs.existsSync(PACKAGES_DIR)) return { latest: null, versions: [] };
@@ -163,6 +186,8 @@ async function patchAll({ wait }) {
     log('还没有热更新包：汽水音乐联网启动一次后会自动下载，届时会自动打补丁。');
     return 0;
   }
+  const note = shellNote(latest);
+  if (note) log(`提示：${note}`);
   let failures = 0;
   for (const v of versions) {
     const file = path.join(PACKAGES_DIR, v, 'main.asar');
@@ -215,7 +240,10 @@ function unpatchAll() {
 function status() {
   const { latest, versions } = listPackages();
   console.log(`热更新包目录：${PACKAGES_DIR}`);
+  console.log(`汽水音乐本体：${appVersion() || '（没找到）'}`);
   console.log(`当前使用版本：${latest || '（无，使用 App 内置代码，暂不支持）'}`);
+  const note = shellNote(latest);
+  if (note) console.log(`⚠ ${note}`);
   for (const v of versions) {
     const p = isPatched(path.join(PACKAGES_DIR, v, 'main.asar'));
     console.log(`  ${v}${v === latest ? ' *' : ''}: ${p === null ? '无法读取' : p ? '已打补丁' : '未打补丁'}`);
@@ -223,7 +251,7 @@ function status() {
   return 0;
 }
 
-module.exports = { readAsar, transform };
+module.exports = { readAsar, transform, cmpVersion };
 
 if (require.main === module) (async () => {
   const cmd = process.argv[2] || 'status';
