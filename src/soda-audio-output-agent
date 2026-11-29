@@ -1,0 +1,63 @@
+#!/bin/zsh
+# 汽水音乐 · 音频输出选择 —— 给汽水音乐的热更新包打补丁。
+# 由 LaunchAgent local.soda-audio-output 在登录时、以及汽水音乐下载新热更新包时自动运行。
+#
+# 手动运行：soda-audio-output-agent [status|patch|unpatch] [--now]
+#   status   查看补丁状态
+#   patch    打补丁（默认；--now 表示不等待文件稳定，立即执行）
+#   unpatch  移除补丁
+DIR="${0:A:h}"
+CMD=patch
+WAIT=--wait
+for a in "$@"; do
+  case "$a" in
+    --now) WAIT= ;;
+    status|patch|unpatch) CMD="$a" ;;
+    *) print -u2 "用法：${0:t} [status|patch|unpatch] [--now]"; exit 2 ;;
+  esac
+done
+[[ "$CMD" != patch ]] && WAIT=
+
+# 找到汽水音乐（优先 /Applications，其次 ~/Applications，最后用 Spotlight 按 Bundle ID 找）
+find_app() {
+  local p
+  for p in "/Applications/汽水音乐.app" "$HOME/Applications/汽水音乐.app"; do
+    [[ -d "$p" ]] && { print -r -- "$p"; return 0; }
+  done
+  mdfind "kMDItemCFBundleIdentifier == 'com.soda.music'" 2>/dev/null \
+    | grep -v -e '^/Volumes/' -e '/Daemon Containers/' -e '/\.Trash/' | head -n 1
+}
+
+# 汽水音乐的 Electron 是否允许 ELECTRON_RUN_AS_NODE（Electron fuse 的第 1 位）。
+# 如果这个 fuse 被关掉，设置环境变量也会直接启动 App 界面，所以必须先检查。
+run_as_node_enabled() {
+  local fw="$1/Contents/Frameworks/Electron Framework.framework/Electron Framework" off
+  [[ -f "$fw" ]] || return 1
+  off=$(LC_ALL=C grep -obUa -m1 'dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX' "$fw" 2>/dev/null | head -n 1 | cut -d: -f1)
+  [[ -n "$off" ]] || return 1
+  [[ "$(dd if="$fw" bs=1 skip=$((off + 34)) count=1 2>/dev/null)" == 1 ]]
+}
+
+run() {
+  local app exe n
+  app="$(find_app)"
+  if [[ -n "$app" ]] && run_as_node_enabled "$app"; then
+    exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist" 2>/dev/null)"
+    if [[ -x "$exe" ]]; then
+      # 用汽水音乐自带的 Electron 以 Node 模式运行补丁程序（不会启动 App 界面，也不需要另装 Node）
+      ELECTRON_RUN_AS_NODE=1 "$exe" "$DIR/patcher.js" "$@" 2> >(grep -v 'AXPlatformNodeCocoa' >&2)
+      return $?
+    fi
+  fi
+  for n in /opt/homebrew/bin/node /usr/local/bin/node "$(command -v node 2>/dev/null)"; do
+    [[ -n "$n" && -x "$n" ]] && { "$n" "$DIR/patcher.js" "$@"; return $?; }
+  done
+  if [[ -z "$app" ]]; then
+    print -u2 "没有找到汽水音乐（com.soda.music），无法打补丁"
+  else
+    print -u2 "这个版本的汽水音乐不允许以 Node 模式运行，请先安装 Node.js（例如 brew install node）"
+  fi
+  return 1
+}
+
+run "$CMD" ${WAIT:+$WAIT}

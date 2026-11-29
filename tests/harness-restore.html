@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script>
+// ---- mocks (no real devices touched) ----
+let devs = [
+  {kind:'audiooutput', deviceId:'default', label:'Default - 内建扬声器 (Built-in)', groupId:'g1'},
+  {kind:'audiooutput', deviceId:'spk', label:'内建扬声器 (Built-in)', groupId:'g1'},
+  {kind:'audiooutput', deviceId:'bt', label:'蓝牙音箱 (Bluetooth)', groupId:'g2'},
+  {kind:'audiooutput', deviceId:'hdmi', label:'外接显示器 (HDMI)', groupId:'g3'},
+];
+const et = new EventTarget();
+Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {
+  enumerateDevices: async () => devs.map(d => ({...d})),
+  addEventListener: (t, f) => et.addEventListener(t, f) } });
+window.__setDevs = d => { devs = d; et.dispatchEvent(new Event('devicechange')); };
+const sinks = new WeakMap();
+const check = id => { if (id && !devs.some(d => d.deviceId === id)) throw new DOMException('not found', 'NotFoundError'); };
+for (const proto of [AudioContext.prototype, HTMLMediaElement.prototype]) {
+  Object.defineProperty(proto, 'sinkId', { configurable: true, get() { return sinks.get(this) ?? ''; } });
+  proto.setSinkId = async function (id) { check(id); sinks.set(this, id); };
+}
+HTMLMediaElement.prototype.play = async function () {};
+</script>
+<script src="../src/soda-audio-output.js"></script>
+</head><body>
+<div class="bottom-player"><div class="controls actions actions-right"><div class="button" data-v-abc>Q</div><div class="button" data-v-abc><div class="referer"></div>V</div><div class="button" data-v-abc>L</div></div></div>
+<pre id="out">pending</pre>
+<script>
+(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const R = []; const ok = (name, cond, info) => R.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${info !== undefined ? '  → ' + JSON.stringify(info) : ''}`);
+  try {
+    const ctx = new AudioContext(); await sleep(300);
+    ok('重启后按设备名恢复偏好（旧 deviceId 失效）', ctx.sinkId === 'hdmi', ctx.sinkId);
+    ok('偏好 deviceId 自动修正', JSON.parse(localStorage.getItem('sodaAudioOutput.v1')).id === 'hdmi');
+    ok('启动时设备在线不弹提示', !document.querySelector('.sao-toast:not(.sao-hidden)'));
+    localStorage.removeItem('sodaAudioOutput.v1');
+  } catch (e) { R.push('ERROR ' + e.stack); }
+  document.getElementById('out').textContent = R.join('\n');
+})();
+</script></body></html>

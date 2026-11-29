@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- 生成 docs/preview.png 用的模拟页面：模拟设备 + 自绘播放栏，不包含汽水音乐的任何界面素材 -->
+<script>
+let devs = [
+  {kind:'audiooutput', deviceId:'default', label:'Default - MacBook Pro扬声器 (Built-in)', groupId:'a'},
+  {kind:'audiooutput', deviceId:'spk', label:'MacBook Pro扬声器 (Built-in)', groupId:'a'},
+  {kind:'audiooutput', deviceId:'hp', label:'蓝牙耳机 (Bluetooth)', groupId:'b'},
+  {kind:'audiooutput', deviceId:'bt', label:'蓝牙音箱 (Bluetooth)', groupId:'c'},
+  {kind:'audiooutput', deviceId:'usb', label:'USB 声卡 (USB)', groupId:'d'},
+  {kind:'audiooutput', deviceId:'hdmi', label:'外接显示器 (HDMI)', groupId:'e'},
+];
+Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {
+  enumerateDevices: async () => devs.map(d => ({...d})), addEventListener() {} } });
+const sinks = new WeakMap();
+for (const proto of [AudioContext.prototype, HTMLMediaElement.prototype]) {
+  Object.defineProperty(proto, 'sinkId', { configurable: true, get() { return sinks.get(this) ?? ''; } });
+  proto.setSinkId = async function (id) { sinks.set(this, id); };
+}
+// 截图时窗口尺寸变化会触发 resize，阻止它关闭菜单
+for (const t of ['resize', 'blur']) window.addEventListener(t, e => e.stopImmediatePropagation(), true);
+localStorage.setItem('sodaAudioOutput.v1', JSON.stringify({ id: 'bt', label: '蓝牙音箱 (Bluetooth)', name: '蓝牙音箱' }));
+</script>
+<script src="../src/soda-audio-output.js"></script>
+<style>
+  *{transition:none!important}
+  html,body{margin:0;height:100%;font-family:-apple-system,"PingFang SC",sans-serif;background:radial-gradient(120% 90% at 30% 20%,#4a3b5c 0%,#2a2233 55%,#1c1822 100%);overflow:hidden}
+  .bottom-player{position:absolute;left:0;right:0;bottom:0;height:88px;border-top:1px solid #ffffff14;display:flex;align-items:center;justify-content:center}
+  .track{position:absolute;left:20px;display:flex;align-items:center;gap:14px;color:#ffffffd9;font-size:15px;font-weight:500}
+  .cover{width:56px;height:56px;border-radius:4px;background:linear-gradient(135deg,#8b6fb0,#d39a7a)}
+  .track small{display:block;color:#fff9;font-size:13px;font-weight:400;margin-top:4px}
+  .play{width:84px;height:48px;border-radius:100px;background:#ffffff0d;display:grid;place-items:center;color:#ffffffe6}
+  .controls.actions{position:absolute;right:20px;display:flex;gap:12px;align-items:center}
+  .controls.actions .button{width:32px;height:32px;border-radius:8px;color:#fff9;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .controls.actions .button.active{background:rgb(196,191,205);color:rgb(44,40,49)}
+  .controls.actions .button svg{width:20px;height:20px}
+</style></head><body>
+<div class="bottom-player">
+  <div class="track"><div class="cover"></div><div>示例歌曲<small>示例歌手</small></div></div>
+  <div class="play"><svg width="22" height="22" viewBox="0 0 20 20"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg></div>
+  <div class="controls actions actions-right">
+    <div class="button"><svg viewBox="0 0 20 20" fill="none"><path d="M4 7.5h2.6l3.5-3v11l-3.5-3H4z" fill="currentColor"/><path d="M13 7.3a3.6 3.6 0 0 1 0 5.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><div class="referer"></div></div>
+    <div class="button"><svg viewBox="0 0 20 20" fill="none"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+  </div>
+</div>
+<script>
+(async () => {
+  new AudioContext();
+  await new Promise(r => setTimeout(r, 400));
+  document.getElementById('sao-button').click();
+})();
+</script></body></html>

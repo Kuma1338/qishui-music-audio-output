@@ -1,0 +1,74 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script>
+// ---- mocks (no real devices touched) ----
+let devs = [
+  {kind:'audiooutput', deviceId:'default', label:'Default - 内建扬声器 (Built-in)', groupId:'g1'},
+  {kind:'audiooutput', deviceId:'spk', label:'内建扬声器 (Built-in)', groupId:'g1'},
+  {kind:'audiooutput', deviceId:'bt', label:'蓝牙音箱 (Bluetooth)', groupId:'g2'},
+  {kind:'audiooutput', deviceId:'hdmi', label:'外接显示器 (HDMI)', groupId:'g3'},
+];
+const et = new EventTarget();
+Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {
+  enumerateDevices: async () => devs.map(d => ({...d})),
+  addEventListener: (t, f) => et.addEventListener(t, f) } });
+window.__setDevs = d => { devs = d; et.dispatchEvent(new Event('devicechange')); };
+const sinks = new WeakMap();
+const check = id => { if (id && !devs.some(d => d.deviceId === id)) throw new DOMException('not found', 'NotFoundError'); };
+for (const proto of [AudioContext.prototype, HTMLMediaElement.prototype]) {
+  Object.defineProperty(proto, 'sinkId', { configurable: true, get() { return sinks.get(this) ?? ''; } });
+  proto.setSinkId = async function (id) { check(id); sinks.set(this, id); };
+}
+HTMLMediaElement.prototype.play = async function () {};
+</script>
+<script src="../src/soda-audio-output.js"></script>
+</head><body>
+<div class="bottom-player"><div class="controls actions actions-right"><div class="button" data-v-abc>Q</div><div class="button" data-v-abc><div class="referer"></div>V</div><div class="button" data-v-abc>L</div></div></div>
+<pre id="out">pending</pre>
+<script>
+(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const R = []; const ok = (name, cond, info) => R.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${info !== undefined ? '  → ' + JSON.stringify(info) : ''}`);
+  const S = () => __sodaAudioOutput.state();
+  const toastText = () => document.querySelector('.sao-toast:not(.sao-hidden)')?.textContent || '';
+  try {
+    const ctx = new AudioContext(); await sleep(150);
+    ok('启动时跟随系统', ctx.sinkId === '' && S().pref === null, ctx.sinkId);
+    ok('识别设备类型', JSON.stringify(S().devices.map(d => d.kind)) === '["builtin","bluetooth","display"]', S().devices);
+    const btn = document.getElementById('sao-button');
+    ok('按钮插在音量按钮前', [...btn.parentElement.children].map(c => c.id || c.textContent).join('|') === 'Q|sao-button|V|L');
+    ok('继承原生 scoped 属性', btn.hasAttribute('data-v-abc') && btn.firstElementChild.hasAttribute('data-v-abc'));
+    btn.click(); await sleep(150);
+    ok('菜单列出 跟随系统 + 3 个设备', [...document.querySelectorAll('.sao-item .sao-name')].map(n => n.textContent).join('/') === '跟随系统/内建扬声器/蓝牙音箱/外接显示器');
+    document.querySelector('.sao-item[data-key="bt"]').click(); await sleep(400);
+    ok('点选蓝牙音箱 → 路由到 bt', ctx.sinkId === 'bt', ctx.sinkId);
+    ok('偏好已保存', JSON.parse(localStorage.getItem('sodaAudioOutput.v1')).name === '蓝牙音箱');
+    ok('菜单选完自动关闭', document.querySelector('.sao-menu').classList.contains('sao-hidden'));
+    ok('按钮高亮', btn.classList.contains('active'));
+    const ctx2 = new AudioContext(); await sleep(150);
+    ok('之后新建的 AudioContext 也走蓝牙音箱', ctx2.sinkId === 'bt', ctx2.sinkId);
+    __setDevs(devs.filter(d => d.deviceId !== 'bt')); await sleep(700);
+    ok('蓝牙音箱断开 → 退回系统默认', ctx.sinkId === '' && ctx2.sinkId === '' && S().prefAvailable === false, [ctx.sinkId, ctx2.sinkId]);
+    ok('断开提示', toastText().includes('蓝牙音箱') && toastText().includes('未连接'), toastText());
+    btn.click(); await sleep(150);
+    const miss = document.querySelector('.sao-item[data-key="__missing__"]');
+    ok('菜单显示「未连接」项并保持勾选', !!miss && miss.classList.contains('sao-on') && miss.textContent.includes('未连接'));
+    document.body.click(); document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await sleep(100);
+    ok('点外面关闭菜单', document.querySelector('.sao-menu').classList.contains('sao-hidden'));
+    __setDevs([...devs, {kind:'audiooutput', deviceId:'bt-new', label:'蓝牙音箱 (Bluetooth)', groupId:'g2'}]); await sleep(700);
+    ok('蓝牙音箱重连（新 deviceId）→ 自动切回', ctx.sinkId === 'bt-new' && ctx2.sinkId === 'bt-new', ctx.sinkId);
+    ok('切回提示', toastText().includes('已切回'), toastText());
+    ok('偏好里的 deviceId 已更新', JSON.parse(localStorage.getItem('sodaAudioOutput.v1')).id === 'bt-new');
+    const a = document.createElement('audio'); await a.play(); await sleep(100);
+    ok('未接入 WebAudio 的媒体元素也跟着走', a.sinkId === 'bt-new', a.sinkId);
+    const v = document.createElement('video'); ctx.createMediaElementSource(v); await v.play(); await sleep(100);
+    ok('接入 WebAudio 的元素不单独设置', v.sinkId === '', v.sinkId);
+    const host = document.querySelector('.actions-right'); const clone = host.cloneNode(true); clone.querySelector('#sao-button')?.remove(); host.replaceWith(clone); await sleep(150);
+    ok('Vue 重渲染后按钮自动放回', !!document.querySelector('.actions-right #sao-button'));
+    document.getElementById('sao-button').click(); await sleep(150);
+    document.querySelector('.sao-item[data-key=""]').click(); await sleep(400);
+    ok('选回「跟随系统」', ctx.sinkId === '' && S().pref === null && localStorage.getItem('sodaAudioOutput.v1') === null && !document.getElementById('sao-button').classList.contains('active'));
+    localStorage.setItem('sodaAudioOutput.v1', JSON.stringify({ id: 'stale-id', label: '外接显示器 (HDMI)', name: '外接显示器' }));
+  } catch (e) { R.push('ERROR ' + e.stack); }
+  document.getElementById('out').textContent = R.join('\n');
+})();
+</script></body></html>
