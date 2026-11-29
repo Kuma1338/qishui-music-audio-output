@@ -1,5 +1,7 @@
 # 汽水增强 · 汽水音乐 Mac 版增强插件
 
+[![测试](https://github.com/Kuma1338/qishui-music-audio-output/actions/workflows/test.yml/badge.svg)](https://github.com/Kuma1338/qishui-music-audio-output/actions/workflows/test.yml)
+
 给 **汽水音乐（Soda Music）Mac 版** 补上一些更人性化的功能，全部融进汽水音乐原生的界面里：
 
 - **音频输出选择**：像 Apple Music 一样，在播放栏里选汽水音乐用哪个设备出声（内建扬声器、蓝牙耳机 / 音箱、USB 声卡、显示器……）。**只切换汽水音乐自己的输出，不改系统默认输出，也不影响其它 App。**
@@ -203,6 +205,8 @@ tests/run.sh          # 功能脚本的测试：无头 Chrome，模拟的设备�
 tests/run-airplay.sh  # AirPlay 助手的集成测试：pyatv 自带的虚拟接收端（只在 127.0.0.1），不连接真实设备
 node docs/render.mjs  # 重新生成 README 里的预览图
 ```
+
+每次推送到 main 或提交 PR 时，GitHub Actions 会在 macOS 上自动跑这两套测试（见 `.github/workflows/test.yml`）。
 
 - `src/soda-audio-output.js` —— 注入到汽水音乐里的功能脚本（服务接入、音频图、各功能、界面）
 - `src/patcher.js` —— 零依赖的 asar 补丁程序：`patch` / `unpatch` / `status`
